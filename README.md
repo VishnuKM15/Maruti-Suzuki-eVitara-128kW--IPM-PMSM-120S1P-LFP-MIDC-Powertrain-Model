@@ -20,14 +20,13 @@ A comprehensive, audited engineering portfolio and interactive **3D Web Digital 
 - **Coimbatore → Bengaluru Non-Stop Trip Planner (365 km)**: Single continuous discharge from $100\%$ SoC arriving with **$35.7\%$ SoC remaining** ($21.3\text{ kWh}$ reserve) with **0 charging stops**.
 - **19 Interactive Chart.js Telemetry Graphs** & **KaTeX Mathematical Typesetting**.
 
-### 2. Technical Presentation (`presentation.pdf` & `presentation.tex`)
-- 46-slide LaTeX Beamer presentation deck (Madrid theme, 16:9) covering Units 1, 2, and 3 with verified equations, sample calculations, and charts.
-- `evitara_beamer_overleaf.zip` included for 1-click import into Overleaf.
+### 2. Technical Presentation (`presentation.pdf`)
+- 46-slide presentation deck covering Units 1, 2, and 3 with verified equations, sample calculations, and charts.
 
 ### 3. Audited Excel Workbooks (Units 1, 2, & 3)
-- `23EEE361_Unit1_Team_Workbook (1).xlsx`: Vehicle dynamics, road load forces ($F_{\text{roll}} = 148.3\text{ N}$, $F_{\text{aero}} = 0.3965 v^2$), MIDC cycle simulation, and sizing.
+- `23EEE361_Unit1_Team10_eVitara_EEE23145_EEE23026.xlsx`: Vehicle dynamics, road load forces ($F_{\text{roll}} = 148.3\text{ N}$, $F_{\text{aero}} = 0.3965 v^2$), MIDC cycle simulation, and sizing.
 - `23EEE361_Unit2_Team_10_eVitara_EEE23145_EEE23026.xlsx`: 120S1P Blade LFP cell configuration, HPPC 10-second discharge pulse, 1-RC Thévenin model ($R_0 = 0.55\text{ m}\Omega$, $R_1 = 0.45\text{ m}\Omega$, $\tau = 29\text{ s}$), thermal dissipation, and DC fast charging.
-- `23EEE361_Unit3_Team_Workbook_Updated.xlsx`: Audited Unit 3 workbook with Infineon FS820R08A6P2B (750 V / 820 A EDT2 IGBT, $V_{\text{ref}} = 400\text{ V}$, $I_{\text{ref}} = 450\text{ A}$), $T_j = 150^\circ\text{C}$ loss model, SVPWM ($+15.47\%$ linear gain, $m_{\max} = 1.1547$), $d\text{-}q$ IPM-PMSM model, and MIDC envelope check.
+- `23EEE361_Unit3_Team10_Workbook_Updated.xlsx`: Audited Unit 3 workbook with Infineon FS820R08A6P2B (750 V / 820 A EDT2 IGBT, $V_{\text{ref}} = 400\text{ V}$, $I_{\text{ref}} = 450\text{ A}$), $T_j = 150^\circ\text{C}$ loss model, SVPWM ($+15.47\%$ linear gain, $m_{\max} = 1.1547$), $d\text{-}q$ IPM-PMSM model, and MIDC envelope check.
 
 ---
 
