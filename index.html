@@ -1,0 +1,3321 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Maruti Suzuki e Vitara — Digital Twin &amp; Engineering Telemetry Suite</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Outfit:wght@500;600;700;800&display=swap"
+    rel="stylesheet" />
+
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <style>
+    :root {
+      --bg-canvas: #07080a;
+      --bg-surface: #0f1115;
+      --bg-glass: rgba(15, 17, 21, 0.76);
+      --bg-glass-strong: rgba(12, 14, 18, 0.88);
+      --border-subtle: rgba(255, 255, 255, 0.07);
+      --border-default: rgba(255, 255, 255, 0.12);
+      --border-hover: rgba(255, 255, 255, 0.24);
+      --text-primary: #f5f5f7;
+      --text-secondary: #a1a1aa;
+      --text-muted: #71717a;
+      --accent-blue: #2997ff;
+      --accent-cyan: #38bdf8;
+      --accent-emerald: #30d158;
+      --accent-amber: #ff9f0a;
+      --accent-purple: #bf5af2;
+      --accent-rose: #ff453a;
+      --font-display: "Outfit", -apple-system, BlinkMacSystemFont, "SF Pro Display", sans-serif;
+      --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif;
+      --font-mono: "JetBrains Mono", "SF Mono", ui-monospace, monospace;
+      --radius-xs: 8px;
+      --radius-sm: 12px;
+      --radius-md: 16px;
+      --radius-lg: 22px;
+      --radius-pill: 9999px;
+      --shadow-card: 0 1px 0 rgba(255, 255, 255, 0.04) inset, 0 18px 40px -20px rgba(0, 0, 0, 0.75);
+      --shadow-hud: 0 20px 50px rgba(0, 0, 0, 0.55), 0 1px 0 rgba(255, 255, 255, 0.08) inset;
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      background: var(--bg-canvas);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      background: radial-gradient(1200px 600px at 50% -10%, rgba(41, 151, 255, 0.08), transparent 60%), var(--bg-canvas);
+      color: var(--text-primary);
+      line-height: 1.55;
+      overflow-x: hidden;
+    }
+
+    .katex {
+      font-size: 1.03em;
+      color: var(--text-primary);
+    }
+
+    .katex-display {
+      margin: 0.65rem 0;
+      overflow-x: auto;
+      overflow-y: hidden;
+      padding: 0.2rem 0;
+    }
+
+    .katex-error {
+      color: inherit !important;
+    }
+
+    /* NAVBAR */
+    .navbar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 100;
+      height: 64px;
+      padding: 0 28px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      background: rgba(7, 8, 10, 0.78);
+      backdrop-filter: blur(22px) saturate(180%);
+      -webkit-backdrop-filter: blur(22px) saturate(180%);
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .nav-brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .brand-badge {
+      padding: 4px 10px;
+      border-radius: var(--radius-pill);
+      background: rgba(41, 151, 255, 0.14);
+      border: 1px solid rgba(41, 151, 255, 0.32);
+      color: var(--accent-blue);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      white-space: nowrap;
+    }
+
+    .brand-title h1 {
+      font-family: var(--font-display);
+      font-size: 14.5px;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+      line-height: 1.2;
+    }
+
+    .brand-title span {
+      display: block;
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .nav-links {
+      list-style: none;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px;
+      background: rgba(255, 255, 255, 0.03);
+      border-radius: var(--radius-pill);
+      border: 1px solid var(--border-subtle);
+    }
+
+    .nav-item a {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 13px;
+      border-radius: var(--radius-pill);
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      text-decoration: none;
+      transition: all 0.2s var(--ease-out);
+      white-space: nowrap;
+    }
+
+    .nav-item a svg {
+      width: 14px;
+      height: 14px;
+      opacity: 0.8;
+    }
+
+    .nav-item a:hover {
+      color: var(--text-primary);
+      background: rgba(255, 255, 255, 0.06);
+    }
+
+    .nav-item a.active {
+      color: #fff;
+      background: rgba(255, 255, 255, 0.11);
+      box-shadow: 0 1px 0 rgba(255, 255, 255, 0.1) inset;
+    }
+
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .telemetry-status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 12px;
+      border-radius: var(--radius-pill);
+      background: rgba(48, 209, 88, 0.09);
+      border: 1px solid rgba(48, 209, 88, 0.25);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--accent-emerald);
+      white-space: nowrap;
+    }
+
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--accent-emerald);
+      box-shadow: 0 0 10px var(--accent-emerald);
+      animation: pulseDot 2s infinite;
+    }
+
+    @keyframes pulseDot {
+
+      0%,
+      100% {
+        opacity: 1;
+        transform: scale(1);
+      }
+
+      50% {
+        opacity: 0.45;
+        transform: scale(0.85);
+      }
+    }
+
+    .btn-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: var(--radius-pill);
+      border: 1px solid var(--border-default);
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--text-secondary);
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      transition: all 0.2s var(--ease-out);
+    }
+
+    .btn-icon:hover {
+      color: var(--text-primary);
+      border-color: var(--border-hover);
+      background: rgba(255, 255, 255, 0.09);
+    }
+
+    .btn-icon svg {
+      width: 15px;
+      height: 15px;
+    }
+
+    /* HERO 3D VIEWPORT */
+    .hero-section {
+      position: relative;
+      height: 100vh;
+      min-height: 760px;
+      padding-top: 64px;
+      overflow: hidden;
+      background: radial-gradient(900px 520px at 50% 45%, rgba(41, 151, 255, 0.11), transparent 70%), linear-gradient(180deg, #07080a 0%, #0b0d12 100%);
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    #canvas-container {
+      position: absolute;
+      inset: 64px 0 0 0;
+      width: 100%;
+      height: calc(100% - 64px);
+      cursor: grab;
+    }
+
+    #canvas-container:active {
+      cursor: grabbing;
+    }
+
+    .hero-hud-top {
+      position: absolute;
+      top: 84px;
+      left: 28px;
+      right: 28px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 20px;
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    .vehicle-callout {
+      pointer-events: auto;
+      width: 368px;
+      padding: 20px 22px;
+      border-radius: var(--radius-lg);
+      background: var(--bg-glass);
+      backdrop-filter: blur(24px) saturate(180%);
+      -webkit-backdrop-filter: blur(24px) saturate(180%);
+      border: 1px solid var(--border-default);
+      box-shadow: var(--shadow-hud);
+    }
+
+    .callout-tag {
+      display: inline-block;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      color: var(--accent-blue);
+      margin-bottom: 6px;
+    }
+
+    .vehicle-callout h2 {
+      font-family: var(--font-display);
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: -0.025em;
+      margin-bottom: 6px;
+    }
+
+    .vehicle-callout p {
+      font-size: 12.5px;
+      color: var(--text-secondary);
+      line-height: 1.5;
+    }
+
+    .spec-grid-mini {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border-subtle);
+    }
+
+    .mini-spec {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-xs);
+      padding: 8px 10px;
+    }
+
+    .mini-spec .val {
+      display: block;
+      font-family: var(--font-mono);
+      font-size: 13.5px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .mini-spec .lbl {
+      display: block;
+      font-size: 10.5px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .hotspot-row {
+      margin-top: 14px;
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .hotspot-pill,
+    .view-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 7px 12px;
+      border-radius: var(--radius-pill);
+      border: 1px solid var(--border-default);
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--text-secondary);
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.2s var(--ease-out);
+    }
+
+    .hotspot-pill svg,
+    .view-btn svg {
+      width: 13.5px;
+      height: 13.5px;
+    }
+
+    .hotspot-pill:hover,
+    .view-btn:hover {
+      color: var(--text-primary);
+      background: rgba(255, 255, 255, 0.1);
+      border-color: var(--border-hover);
+    }
+
+    .view-btn.active {
+      color: #fff;
+      background: var(--accent-blue);
+      border-color: var(--accent-blue);
+      box-shadow: 0 4px 16px rgba(41, 151, 255, 0.35);
+    }
+
+    .viewport-controls {
+      pointer-events: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding: 14px;
+      min-width: 192px;
+      border-radius: var(--radius-lg);
+      background: var(--bg-glass);
+      backdrop-filter: blur(24px) saturate(180%);
+      -webkit-backdrop-filter: blur(24px) saturate(180%);
+      border: 1px solid var(--border-default);
+      box-shadow: var(--shadow-hud);
+    }
+
+    .viewport-controls .view-btn {
+      width: 100%;
+      justify-content: flex-start;
+      border-radius: var(--radius-sm);
+      padding: 8px 12px;
+    }
+
+    .view-btn.xray-btn.active {
+      background: linear-gradient(135deg, #2997ff, #5e5ce6);
+      border-color: transparent;
+    }
+
+    /* 3D INSPECT POPOVER */
+    .twin-inspect-tooltip {
+      position: absolute;
+      bottom: 112px;
+      right: 28px;
+      width: 350px;
+      max-width: calc(100vw - 56px);
+      background: rgba(13, 17, 23, 0.9);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      border-radius: 16px;
+      padding: 16px 18px;
+      color: #f4f4f5;
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(56, 189, 248, 0.15);
+      z-index: 30;
+      transition: all 0.25s var(--ease-out);
+    }
+
+    .twin-inspect-tooltip.hidden {
+      opacity: 0;
+      transform: translateY(10px) scale(0.97);
+      pointer-events: none;
+    }
+
+    .inspect-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: rgba(56, 189, 248, 0.15);
+      color: #38bdf8;
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      margin-bottom: 8px;
+    }
+
+    .inspect-title {
+      font-family: var(--font-display);
+      font-size: 16px;
+      font-weight: 700;
+      color: #fff;
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .inspect-desc {
+      font-size: 12px;
+      color: #a1a1aa;
+      line-height: 1.5;
+      margin-bottom: 12px;
+    }
+
+    .inspect-specs-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      background: rgba(0, 0, 0, 0.35);
+      border-radius: 10px;
+      padding: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    .inspect-spec-item {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .inspect-spec-lbl {
+      font-size: 10px;
+      color: #71717a;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .inspect-spec-val {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 600;
+      color: #e4e4e7;
+      margin-top: 2px;
+    }
+
+    .inspect-spec-val.accent {
+      color: #38bdf8;
+    }
+
+    .inspect-spec-val.green {
+      color: #30d158;
+    }
+
+    /* BOTTOM TELEMETRY DECK */
+    .mission-control-deck {
+      position: absolute;
+      bottom: 24px;
+      left: 28px;
+      right: 28px;
+      z-index: 10;
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      align-items: center;
+      gap: 24px;
+      padding: 14px 20px;
+      border-radius: var(--radius-lg);
+      background: var(--bg-glass-strong);
+      backdrop-filter: blur(26px) saturate(180%);
+      -webkit-backdrop-filter: blur(26px) saturate(180%);
+      border: 1px solid var(--border-default);
+      box-shadow: var(--shadow-hud);
+    }
+
+    .playback-controls {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .btn-play {
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      border: none;
+      background: var(--text-primary);
+      color: #07080a;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      transition: transform 0.18s var(--ease-out), background 0.18s ease;
+    }
+
+    .btn-play:hover {
+      transform: scale(1.06);
+      background: #fff;
+    }
+
+    .btn-play svg {
+      width: 18px;
+      height: 18px;
+      fill: currentColor;
+    }
+
+    .speed-selector {
+      display: inline-flex;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-pill);
+      padding: 3px;
+      gap: 2px;
+    }
+
+    .speed-opt {
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 500;
+      padding: 5px 9px;
+      border-radius: var(--radius-pill);
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+
+    .speed-opt:hover {
+      color: var(--text-primary);
+    }
+
+    .speed-opt.active {
+      background: rgba(255, 255, 255, 0.14);
+      color: #fff;
+    }
+
+    .cycle-timeline {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      min-width: 200px;
+    }
+
+    .timeline-info {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .timeline-time {
+      color: var(--text-primary);
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .timeline-phase {
+      color: var(--accent-cyan);
+      font-size: 11px;
+      letter-spacing: 0.04em;
+    }
+
+    .slider-track {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 5px;
+      border-radius: var(--radius-pill);
+      background: rgba(255, 255, 255, 0.14);
+      outline: none;
+      cursor: pointer;
+    }
+
+    .slider-track::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      background: #fff;
+      border: 2px solid var(--accent-blue);
+      box-shadow: 0 0 10px rgba(41, 151, 255, 0.5);
+      transition: transform 0.15s ease;
+    }
+
+    .slider-track::-webkit-slider-thumb:hover {
+      transform: scale(1.18);
+    }
+
+    .telemetry-cluster {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(92px, 1fr));
+      gap: 10px;
+    }
+
+    .telemetry-gauge {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      padding: 8px 12px;
+      text-align: right;
+    }
+
+    .gauge-val {
+      display: block;
+      font-family: var(--font-mono);
+      font-size: 17px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.2;
+    }
+
+    .gauge-val.cyan {
+      color: var(--accent-cyan);
+    }
+
+    .gauge-val.emerald {
+      color: var(--accent-emerald);
+    }
+
+    .gauge-val.amber {
+      color: var(--accent-amber);
+    }
+
+    .gauge-lbl {
+      display: block;
+      font-size: 10px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .driving-state-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 10px;
+      border-radius: 20px;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+
+    .driving-state-pill .state-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+
+    .driving-state-pill.accel {
+      background: rgba(56, 189, 248, 0.16);
+      color: #38bdf8;
+      border: 1px solid rgba(56, 189, 248, 0.42);
+    }
+
+    .driving-state-pill.cruise {
+      background: rgba(168, 85, 247, 0.16);
+      color: #c084fc;
+      border: 1px solid rgba(168, 85, 247, 0.38);
+    }
+
+    .driving-state-pill.regen {
+      background: rgba(48, 209, 88, 0.18);
+      color: #30d158;
+      border: 1px solid rgba(48, 209, 88, 0.48);
+      box-shadow: 0 0 14px rgba(48, 209, 88, 0.25);
+    }
+
+    .driving-state-pill.idle {
+      background: rgba(113, 113, 122, 0.16);
+      color: #a1a1aa;
+      border: 1px solid rgba(113, 113, 122, 0.3);
+    }
+
+    /* MAIN SECTIONS */
+    .main-content {
+      max-width: 1360px;
+      margin: 0 auto;
+      padding: 64px 28px 96px;
+      display: flex;
+      flex-direction: column;
+      gap: 84px;
+    }
+
+    .slide-section {
+      scroll-margin-top: 88px;
+      display: flex;
+      flex-direction: column;
+      gap: 22px;
+    }
+
+    .section-header {
+      max-width: 820px;
+    }
+
+    .section-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      color: var(--accent-blue);
+      margin-bottom: 10px;
+    }
+
+    .section-tag svg {
+      width: 13px;
+      height: 13px;
+    }
+
+    .section-title {
+      font-family: var(--font-display);
+      font-size: clamp(26px, 3vw, 35px);
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      line-height: 1.15;
+      margin-bottom: 8px;
+    }
+
+    .section-desc {
+      font-size: 14.5px;
+      color: var(--text-secondary);
+      line-height: 1.55;
+    }
+
+    .grid-4 {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 20px;
+    }
+
+    .grid-1-2 {
+      display: grid;
+      grid-template-columns: 1fr 1.65fr;
+      gap: 20px;
+    }
+
+    .metric-box {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 20px 22px;
+      box-shadow: var(--shadow-card);
+      transition: border-color 0.2s ease, transform 0.2s var(--ease-out);
+    }
+
+    .metric-box:hover {
+      border-color: var(--border-hover);
+      transform: translateY(-2px);
+    }
+
+    .metric-lbl {
+      display: block;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      margin-bottom: 8px;
+    }
+
+    .metric-val {
+      display: block;
+      font-family: var(--font-display);
+      font-size: 26px;
+      font-weight: 700;
+      letter-spacing: -0.025em;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.2;
+    }
+
+    .metric-val small {
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      margin-left: 2px;
+    }
+
+    .metric-sub {
+      display: block;
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 6px;
+    }
+
+    .card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 22px 24px;
+      box-shadow: var(--shadow-card);
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .card-title {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-family: var(--font-display);
+      font-size: 16px;
+      font-weight: 600;
+      letter-spacing: -0.015em;
+    }
+
+    .card-title svg {
+      width: 16px;
+      height: 16px;
+      color: var(--accent-blue);
+      flex-shrink: 0;
+    }
+
+    .card-subtitle {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    .card-badge {
+      padding: 4px 10px;
+      border-radius: var(--radius-pill);
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      white-space: nowrap;
+    }
+
+    .card-badge.cyan {
+      background: rgba(56, 189, 248, 0.12);
+      color: var(--accent-cyan);
+      border: 1px solid rgba(56, 189, 248, 0.25);
+    }
+
+    .card-badge.emerald {
+      background: rgba(48, 209, 88, 0.12);
+      color: var(--accent-emerald);
+      border: 1px solid rgba(48, 209, 88, 0.25);
+    }
+
+    .card-badge.amber {
+      background: rgba(255, 159, 10, 0.12);
+      color: var(--accent-amber);
+      border: 1px solid rgba(255, 159, 10, 0.25);
+    }
+
+    .card-badge.rose {
+      background: rgba(255, 69, 58, 0.12);
+      color: var(--accent-rose);
+      border: 1px solid rgba(255, 69, 58, 0.28);
+    }
+
+    .chart-wrapper {
+      position: relative;
+      height: 300px;
+      width: 100%;
+    }
+
+    .chart-wrapper.scrubbable {
+      cursor: crosshair;
+    }
+
+    .midc-state-strip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      background: rgba(255, 255, 255, 0.025);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      padding: 8px 14px;
+      margin-bottom: 14px;
+      font-size: 12px;
+    }
+
+    .formula-box {
+      background: rgba(255, 255, 255, 0.025);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      padding: 14px 18px;
+      margin: 8px 0 14px;
+      overflow-x: auto;
+    }
+
+    .spec-bullets {
+      font-size: 13px;
+      color: var(--text-secondary);
+      padding-left: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      line-height: 1.6;
+    }
+
+    .spec-bullets strong {
+      color: var(--text-primary);
+    }
+
+    .tab-btn {
+      padding: 5px 12px;
+      border-radius: var(--radius-pill);
+      border: 1px solid var(--border-default);
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--text-secondary);
+      font-size: 11.5px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .tab-btn.active {
+      background: var(--text-primary);
+      color: #07080a;
+      border-color: var(--text-primary);
+    }
+
+    /* THERMAL GRADIENT */
+    .thermal-gradient-container {
+      margin: 12px 0;
+      padding: 16px;
+      background: rgba(15, 18, 26, 0.7);
+      border-radius: 12px;
+      border: 1px solid var(--border-subtle);
+    }
+
+    .thermal-gradient-bar {
+      height: 16px;
+      border-radius: 8px;
+      background: linear-gradient(90deg, #30d158 0%, #38bdf8 22%, #f59e0b 48%, #f97316 68%, #ef4444 86%, #991b1b 100%);
+      position: relative;
+      margin-bottom: 8px;
+      box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.4);
+    }
+
+    .thermal-gradient-labels {
+      display: flex;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: #a1a1aa;
+    }
+
+    .thermal-pointer {
+      position: absolute;
+      top: -5px;
+      width: 4px;
+      height: 26px;
+      background: #fff;
+      border-radius: 2px;
+      box-shadow: 0 0 8px #fff, 0 2px 6px rgba(0, 0, 0, 0.8);
+      transition: left 0.35s ease;
+      transform: translateX(-50%);
+    }
+
+    /* ADAS & BRAKING */
+    .adas-canvas-wrapper {
+      position: relative;
+      width: 100%;
+      height: 310px;
+      background: radial-gradient(circle at center, #0f172a 0%, #070a12 100%);
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid var(--border-subtle);
+    }
+
+    .adas-filter-pills {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+
+    .adas-filter-btn {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border-default);
+      color: #d4d4d8;
+      border-radius: 8px;
+      padding: 5px 11px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: all 0.2s ease;
+    }
+
+    .adas-filter-btn svg {
+      width: 12px;
+      height: 12px;
+    }
+
+    .adas-filter-btn:hover {
+      background: rgba(255, 255, 255, 0.11);
+      color: #fff;
+    }
+
+    .adas-filter-btn.active {
+      background: rgba(56, 189, 248, 0.2);
+      color: #38bdf8;
+      border-color: rgba(56, 189, 248, 0.45);
+    }
+
+    .brake-calc-control {
+      margin-bottom: 14px;
+    }
+
+    .brake-calc-control label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      color: #d4d4d8;
+      margin-bottom: 6px;
+      font-weight: 500;
+    }
+
+    .brake-calc-control input[type="range"] {
+      width: 100%;
+      accent-color: #30d158;
+      cursor: pointer;
+    }
+
+    .brake-split-bar {
+      height: 22px;
+      border-radius: 8px;
+      display: flex;
+      overflow: hidden;
+      background: #18181b;
+      margin-top: 8px;
+      border: 1px solid var(--border-default);
+    }
+
+    .brake-split-regen {
+      background: linear-gradient(90deg, #10b981, #30d158);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 700;
+      color: #042f1a;
+      transition: width 0.25s ease;
+      white-space: nowrap;
+      overflow: hidden;
+    }
+
+    .brake-split-friction {
+      background: linear-gradient(90deg, #f97316, #ef4444);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 700;
+      color: #fff;
+      transition: width 0.25s ease;
+      white-space: nowrap;
+      overflow: hidden;
+    }
+
+    /* TABLE */
+    .eng-table-container {
+      overflow-x: auto;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-subtle);
+    }
+
+    .eng-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+
+    .eng-table th {
+      text-align: left;
+      padding: 13px 16px;
+      background: rgba(255, 255, 255, 0.03);
+      color: var(--text-secondary);
+      font-size: 11.5px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      border-bottom: 1px solid var(--border-default);
+    }
+
+    .eng-table td {
+      padding: 13px 16px;
+      border-bottom: 1px solid var(--border-subtle);
+      color: var(--text-secondary);
+      vertical-align: middle;
+    }
+
+    .eng-table tbody tr:last-child td {
+      border-bottom: none;
+    }
+
+    .eng-table tbody tr:hover {
+      background: rgba(255, 255, 255, 0.025);
+    }
+
+    .eng-table td strong {
+      color: var(--text-primary);
+      font-weight: 500;
+    }
+
+    .mono {
+      font-family: var(--font-mono);
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .mono.cyan {
+      color: var(--accent-cyan);
+    }
+
+    .mono.emerald {
+      color: var(--accent-emerald);
+    }
+
+    .mono.amber {
+      color: var(--accent-amber);
+    }
+
+    .mono.purple {
+      color: var(--accent-purple);
+    }
+
+    /* FOOTER */
+    .footer {
+      border-top: 1px solid var(--border-subtle);
+      background: rgba(15, 17, 21, 0.65);
+      padding: 32px 28px;
+    }
+
+    .footer-content {
+      max-width: 1360px;
+      margin: 0 auto;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 16px;
+      font-size: 13px;
+      color: var(--text-secondary);
+    }
+
+    .footer-content strong {
+      color: var(--text-primary);
+    }
+
+    .footer-links {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .footer-links a {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 8px 14px;
+      border-radius: var(--radius-pill);
+      border: 1px solid var(--border-default);
+      background: rgba(255, 255, 255, 0.03);
+      color: var(--text-primary);
+      text-decoration: none;
+      font-size: 12.5px;
+      font-weight: 500;
+      transition: all 0.2s ease;
+    }
+
+    .footer-links a:hover {
+      border-color: var(--border-hover);
+      background: rgba(255, 255, 255, 0.08);
+    }
+
+    .footer-links a svg {
+      width: 14px;
+      height: 14px;
+      color: var(--accent-blue);
+    }
+
+    @media (max-width: 1120px) {
+      .nav-links {
+        display: none;
+      }
+
+      .grid-4 {
+        grid-template-columns: repeat(2, 1fr);
+      }
+
+      .grid-2,
+      .grid-1-2 {
+        grid-template-columns: 1fr;
+      }
+
+      .mission-control-deck {
+        grid-template-columns: 1fr;
+        gap: 14px;
+      }
+
+      .telemetry-cluster {
+        grid-template-columns: repeat(4, 1fr);
+      }
+    }
+
+    @media (max-width: 720px) {
+      .hero-hud-top {
+        flex-direction: column;
+      }
+
+      .vehicle-callout {
+        width: 100%;
+      }
+
+      .viewport-controls {
+        width: 100%;
+        flex-direction: row;
+        flex-wrap: wrap;
+      }
+
+      .viewport-controls .view-btn {
+        width: auto;
+      }
+
+      .grid-4 {
+        grid-template-columns: 1fr;
+      }
+
+      .telemetry-cluster {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <header class="navbar">
+    <div class="nav-brand">
+      <div class="brand-badge">HEARTECT-e</div>
+      <div class="brand-title">
+        <h1>Maruti Suzuki e Vitara</h1>
+        <span>Alpha 61.1 kWh 2WD · Digital Twin Telemetry</span>
+      </div>
+    </div>
+
+    <ul class="nav-links">
+      <li class="nav-item"><a href="#hero" class="active"><i data-lucide="box"></i> 3D Twin</a></li>
+      <li class="nav-item"><a href="#unit1"><i data-lucide="gauge"></i> Unit 1: Dynamics</a></li>
+      <li class="nav-item"><a href="#unit2"><i data-lucide="battery-charging"></i> Unit 2: Battery</a></li>
+      <li class="nav-item"><a href="#unit3-inverter"><i data-lucide="cpu"></i> Unit 3: Inverter</a></li>
+      <li class="nav-item"><a href="#unit3-motor"><i data-lucide="zap"></i> Unit 3: PMSM</a></li>
+      <li class="nav-item"><a href="#advanced-features"><i data-lucide="shield-check"></i> ADAS &amp; Safety</a></li>
+      <li class="nav-item"><a href="#synthesis"><i data-lucide="layers"></i> Synthesis</a></li>
+    </ul>
+
+    <div class="nav-actions">
+      <div class="telemetry-status-pill">
+        <div class="status-dot"></div>
+        <span>CAN 500k: ACTIVE</span>
+      </div>
+      <button class="btn-icon" title="Jump to Master Specifications" onclick="window.location.href='#synthesis'">
+        <i data-lucide="database"></i>
+      </button>
+    </div>
+  </header>
+
+  <section id="hero" class="hero-section">
+    <div id="canvas-container"></div>
+
+    <div id="twin-inspect-tooltip" class="twin-inspect-tooltip hidden">
+      <div class="inspect-badge" id="inspect-badge">120S1P BLADE BATTERY PACK</div>
+      <div class="inspect-title">
+        <span id="inspect-title">Blade LFP Cell-to-Pack (CTP)</span>
+        <button id="inspect-close-btn" style="background:none;border:none;color:#71717a;cursor:pointer;" title="Close">
+          <i data-lucide="x" style="width:14px;height:14px;"></i>
+        </button>
+      </div>
+      <div class="inspect-desc" id="inspect-desc"></div>
+      <div class="inspect-specs-grid">
+        <div class="inspect-spec-item"><span class="inspect-spec-lbl">Rating</span><span class="inspect-spec-val accent"
+            id="spec-1">--</span></div>
+        <div class="inspect-spec-item"><span class="inspect-spec-lbl">Operating Point</span><span
+            class="inspect-spec-val" id="spec-2">--</span></div>
+        <div class="inspect-spec-item"><span class="inspect-spec-lbl">Architecture</span><span
+            class="inspect-spec-val green" id="spec-3">--</span></div>
+        <div class="inspect-spec-item"><span class="inspect-spec-lbl">Verification</span><span
+            class="inspect-spec-val green" id="spec-4">--</span></div>
+      </div>
+    </div>
+
+    <div class="hero-hud-top">
+      <div class="vehicle-callout">
+        <span class="callout-tag">VIRTUAL ENGINEERING PROTOTYPE</span>
+        <h2>Maruti Suzuki e Vitara Alpha</h2>
+        <p>Full-scale 3D digital twin synchronized live with MIDC dynamics, 120S1P LFP Blade pack, FS820R08A6P2B
+          inverter, and 128 kW IPM-PMSM front e-axle.</p>
+
+        <div class="spec-grid-mini">
+          <div class="mini-spec"><span class="val">128 kW</span><span class="lbl">Peak Power</span></div>
+          <div class="mini-spec"><span class="val">193 N·m</span><span class="lbl">Max Torque</span></div>
+          <div class="mini-spec"><span class="val">59.8 kWh</span><span class="lbl">Usable Energy</span></div>
+        </div>
+
+        <div class="hotspot-row">
+          <button class="hotspot-pill view-btn" data-view="battery"><i data-lucide="battery"></i> Battery Pack</button>
+          <button class="hotspot-pill view-btn" data-view="inverter"><i data-lucide="cpu"></i> Inverter</button>
+          <button class="hotspot-pill view-btn" data-view="motor"><i data-lucide="zap"></i> PMSM Motor</button>
+          <button class="hotspot-pill view-btn" data-view="aerodynamics"><i data-lucide="wind"></i>
+            Aerodynamics</button>
+        </div>
+      </div>
+
+      <div class="viewport-controls">
+        <span class="callout-tag" style="margin: 2px 0 4px 4px;">3D CAMERA PRESETS</span>
+        <button class="view-btn active" data-view="orbit"><i data-lucide="rotate-3d"></i> Free Orbit</button>
+        <button class="view-btn" data-view="side"><i data-lucide="move-horizontal"></i> Side Aerodynamics</button>
+        <button class="view-btn" data-view="top"><i data-lucide="layout-grid"></i> Skateboard Top</button>
+        <button class="view-btn" data-view="powertrain"><i data-lucide="focus"></i> Front e-Axle</button>
+        <button class="view-btn xray-btn" data-view="xray"><i data-lucide="scan"></i> Exploded X-Ray</button>
+      </div>
+    </div>
+
+    <div class="mission-control-deck">
+      <div class="playback-controls">
+        <button id="sim-play-btn" class="btn-play" title="Play / Pause MIDC Drive Cycle">
+          <i data-lucide="play"></i>
+        </button>
+
+        <div class="speed-selector">
+          <button class="speed-opt" data-speed="1">1x</button>
+          <button class="speed-opt" data-speed="2">2x</button>
+          <button class="speed-opt active" data-speed="5">5x</button>
+          <button class="speed-opt" data-speed="10">10x</button>
+          <button class="speed-opt" data-speed="20">20x</button>
+        </div>
+      </div>
+
+      <div class="cycle-timeline">
+        <div class="timeline-info">
+          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+            <span id="hud-time" class="timeline-time">0 s / 1180 s</span>
+            <span id="hud-driving-state" class="driving-state-pill idle"><span class="state-dot"></span> STANDBY</span>
+          </div>
+          <span id="hud-phase" class="timeline-phase">PART 1: URBAN (ECE-15)</span>
+        </div>
+        <input type="range" id="sim-scrub-slider" class="slider-track" min="0" max="1180" step="1" value="0" />
+      </div>
+
+      <div class="telemetry-cluster">
+        <div class="telemetry-gauge"><span id="gauge-speed" class="gauge-val cyan">0.0</span><span
+            class="gauge-lbl">Speed (km/h)</span></div>
+        <div class="telemetry-gauge"><span id="gauge-rpm" class="gauge-val">0</span><span class="gauge-lbl">Motor
+            RPM</span></div>
+        <div class="telemetry-gauge"><span id="gauge-power" class="gauge-val">0.0</span><span class="gauge-lbl">Batt
+            Power (kW)</span></div>
+        <div class="telemetry-gauge"><span id="gauge-soc" class="gauge-val emerald">90.00%</span><span
+            class="gauge-lbl">Battery SoC</span></div>
+      </div>
+    </div>
+  </section>
+
+  <main class="main-content">
+
+    <!-- UNIT 1 -->
+    <section id="unit1" class="slide-section">
+      <div class="section-header">
+        <div class="section-tag">UNIT 1 · VEHICLE DYNAMICS &amp; ENERGY SIZING</div>
+        <h2 class="section-title">Road Load Forces, Aerodynamics &amp; MIDC Drive Cycle</h2>
+        <p class="section-desc">Live-synced Modified Indian Driving Cycle (MIDC) telemetry. Click or drag anywhere on
+          the time-series charts to scrub the 3D vehicle directly.</p>
+      </div>
+
+      <div class="grid-4">
+        <div class="metric-box">
+          <span class="metric-lbl">Test Mass (\(m_{\text{test}}\))</span>
+          <span class="metric-val">1,890 <small>kg</small></span>
+          <span class="metric-sub">\(1815\ \mathrm{kg}\) kerb + \(75\ \mathrm{kg}\) driver</span>
+        </div>
+        <div class="metric-box">
+          <span class="metric-lbl">Drag Area (\(C_d \cdot A_f\))</span>
+          <span class="metric-val">0.661 <small>m²</small></span>
+          <span class="metric-sub">\(C_d = 0.28,\ A_f = 2.36\ \mathrm{m^2}\)</span>
+        </div>
+        <div class="metric-box">
+          <span class="metric-lbl">Rolling Resistance (\(\mu_r\))</span>
+          <span class="metric-val">0.0080</span>
+          <span class="metric-sub">\(F_{\text{roll}} = 148.3\ \mathrm{N}\) constant</span>
+        </div>
+        <div class="metric-box">
+          <span class="metric-lbl">Energy Consumption</span>
+          <span class="metric-val">152.0 <small>Wh/km</small></span>
+          <span class="metric-sub">\(6.58\ \mathrm{km/kWh}\) on MIDC</span>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title"><i data-lucide="gauge"></i> MIDC Velocity Profile \(v(t)\)</div>
+              <div class="card-subtitle">Sheet 3_MIDC · 1,180 s · 7.444 km · Click chart to scrub 3D car</div>
+            </div>
+            <span class="card-badge cyan">LIVE SYNC</span>
+          </div>
+          <div class="midc-state-strip">
+            <span id="chart-state-badge" class="driving-state-pill idle"><span class="state-dot"></span> STANDBY</span>
+            <span id="chart-state-metrics" style="color:#a1a1aa;font-family:var(--font-mono);font-size:11.5px;">
+              P: <strong style="color:#fff;">0.0 kW</strong> · T: <strong style="color:#fff;">0.0 N·m</strong> · Regen:
+              <strong style="color:#30d158;">0.0 kW</strong>
+            </span>
+          </div>
+          <div class="chart-wrapper scrubbable">
+            <canvas id="chart-midc-speed"></canvas>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title"><i data-lucide="activity"></i> Battery Power on MIDC \(P_{\text{batt}}(t)\)</div>
+              <div class="card-subtitle">Sheet 3_MIDC · Traction: +23.62 kW · Regen: -22.17 kW</div>
+            </div>
+            <span class="card-badge emerald">LIVE SYNC</span>
+          </div>
+          <div class="chart-wrapper scrubbable" style="height: 350px;">
+            <canvas id="chart-midc-power"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-1-2">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title"><i data-lucide="sliders"></i> Road Load Formulation</div>
+              <div class="card-subtitle">Longitudinal Traction Equations</div>
+            </div>
+          </div>
+          <div class="formula-box">
+            \[
+            \begin{aligned}
+            F_{\text{trac}} &= F_{\text{roll}} + F_{\text{aero}} + F_{\text{grade}} + F_{\text{inertial}} \\
+            F_{\text{roll}} &= \mu_r \, m_{\text{test}} \, g \cos\theta = 148.3\ \mathrm{N} \\
+            F_{\text{aero}} &= \frac{1}{2}\,\rho\,A_f\,C_d\,v^2 = 0.3965\,v^2\ \mathrm{N} \\
+            P_{\text{wheel}} &= F_{\text{trac}} \cdot v
+            \end{aligned}
+            \]
+          </div>
+          <ul class="spec-bullets">
+            <li><strong>\(50\ \mathrm{km/h}\):</strong> \(F_{\text{aero}} = 76.5\ \mathrm{N}\) (\(\approx 52\%\) of
+              \(F_{\text{roll}}\)).</li>
+            <li><strong>\(69.8\ \mathrm{km/h}\):</strong> Aero drag overtakes rolling resistance.</li>
+            <li><strong>\(150\ \mathrm{km/h}\):</strong> \(F_{\text{aero}} = 688.4\ \mathrm{N}\), \(P_{\text{wheel}} =
+              34.8\ \mathrm{kW}\).</li>
+          </ul>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title"><i data-lucide="trending-up"></i> Road Load Forces vs. Speed (0–160 km/h)</div>
+              <div class="card-subtitle">Sheet 3_Dynamics · Quadratic Aero Drag vs. Constant Rolling Resistance</div>
+            </div>
+            <span class="card-badge amber">VERIFIED</span>
+          </div>
+          <div class="chart-wrapper">
+            <canvas id="chart-road-loads"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title"><i data-lucide="zap"></i> Wheel Power Demand: Level Road vs. 8% Grade Climbing</div>
+            <div class="card-subtitle">Sheet 3_Dynamics &amp; 4_Sizing · \(F_{\text{grade}} =
+              m_{\text{test}}\,g\sin\theta = 1{,}478.4\ \mathrm{N}\) · \(43.3\ \mathrm{kW}\) at \(80\ \mathrm{km/h}\)
+            </div>
+          </div>
+          <span class="card-badge cyan">UNIT 1 SIZING</span>
+        </div>
+        <div class="chart-wrapper">
+          <canvas id="chart-grade-power"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- UNIT 2 -->
+    <section id="unit2" class="slide-section">
+      <div class="section-header">
+        <div class="section-tag">UNIT 2 · ENERGY STORAGE &amp; ELECTROCHEMISTRY</div>
+        <h2 class="section-title">120S1P Blade LFP Pack, 1-RC Thévenin Model &amp; Fast Charging</h2>
+        <p class="section-desc">61.1 kWh FinDreams 160 Ah prismatic Blade pack electro-thermal telemetry, HPPC 1-RC
+          identification, and 70 kW DC fast-charge profile.</p>
+      </div>
+
+      <div class="grid-4">
+        <div class="metric-box">
+          <span class="metric-lbl">Pack Architecture</span>
+          <span class="metric-val">1P120S <small>Blade</small></span>
+          <span class="metric-sub">\(120\text{S} \times 1\text{P}\) (\(384\ \mathrm{V}\) nominal)</span>
+        </div>
+        <div class="metric-box">
+          <span class="metric-lbl">Gross / Usable Energy</span>
+          <span class="metric-val">61.44 / 59.8 <small>kWh</small></span>
+          <span class="metric-sub">\(+0.56\%\) rebuilt vs. published</span>
+        </div>
+        <div class="metric-box">
+          <span class="metric-lbl">Gravimetric Density</span>
+          <span class="metric-val">136.1 <small>Wh/kg</small></span>
+          <span class="metric-sub">\(449\ \mathrm{kg}\) pack mass (\(85.5\%\) CTP)</span>
+        </div>
+        <div class="metric-box">
+          <span class="metric-lbl">1-RC Thévenin RMS Error</span>
+          <span class="metric-val">4.2 <small>mV</small></span>
+          <span class="metric-sub">\(R_0 = 0.55\ \mathrm{m\Omega},\ \tau = 29\ \mathrm{s}\)</span>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title"><i data-lucide="zap"></i> Battery Pack Current \(I_{\text{pack}}(t)\)</div>
+              <div class="card-subtitle">Sheet 0_MIDC · Peak Discharge: +61.51 A · Peak Regen: -57.73 A</div>
+            </div>
+            <span class="card-badge amber">LIVE SYNC</span>
+          </div>
+          <div class="chart-wrapper scrubbable"><canvas id="chart-battery-current"></canvas></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title"><i data-lucide="percent"></i> Coulomb Counting \(\mathrm{SoC}(t)\)</div>
+              <div class="card-subtitle">Sheet 0_MIDC · 90.00% \(\rightarrow\) 88.15% (1.85% \(\Delta\mathrm{SoC}\))
+              </div>
+            </div>
+            <span class="card-badge emerald">LIVE SYNC</span>
+          </div>
+          <div class="chart-wrapper scrubbable"><canvas id="chart-battery-soc"></canvas></div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title"><i data-lucide="activity"></i> Measured vs. 1-RC Thévenin Model (160 A HPPC)</div>
+              <div class="card-subtitle">Sheet 8_Pulse_Data · \(R_0 = 0.55\ \mathrm{m\Omega},\ R_1 = 0.45\
+                \mathrm{m\Omega},\ C_1 = 64.4\ \mathrm{kF},\ \tau = 29\ \mathrm{s}\)</div>
+            </div>
+            <span class="card-badge cyan">EXACT EXCEL</span>
+          </div>
+          <div class="chart-wrapper"><canvas id="chart-hppc-pulse"></canvas></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title"><i data-lucide="bar-chart-2"></i> LFP Open-Circuit Voltage
+                \(\mathrm{OCV}(\mathrm{SoC})\)</div>
+              <div class="card-subtitle">Sheet 5_Cell &amp; 4_LFP · Flat Two-Phase \(\mathrm{LiFePO_4}\) Plateau (3.20 V
+                – 3.335 V)</div>
+            </div>
+            <span class="card-badge emerald">VERIFIED</span>
+          </div>
+          <div class="chart-wrapper"><canvas id="chart-lfp-ocv"></canvas></div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title"><i data-lucide="navigation"></i> Coimbatore \(\rightarrow\) Bengaluru Non-Stop Trip (365 km)</div>
+              <div class="card-subtitle">500+ km Certified Range · Single Continuous Discharge · 0 Charging Stops · 35.7% Remaining SoC (\(21.3\ \mathrm{kWh}\) Reserve)</div>
+            </div>
+            <span class="card-badge emerald">UNIT 2 TRIP</span>
+          </div>
+          <div class="chart-wrapper"><canvas id="chart-trip-planner"></canvas></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title"><i data-lucide="battery-charging"></i> DC Fast Charging CC-CV Profile (10%–80%
+                SoC)</div>
+              <div class="card-subtitle">Sheet 10_Charging · 70 kW / 182.3 A Peak CC Phase · 45 min Dwell</div>
+            </div>
+            <span class="card-badge amber">CHARGING CURVE</span>
+          </div>
+          <div class="chart-wrapper"><canvas id="chart-dc-fast-profile"></canvas></div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title"><i data-lucide="flame"></i> Ohmic Heat Dissipation: Driving vs. Fast Charge</div>
+              <div class="card-subtitle">Sheet 9_Thermal · \(Q = I^2 R_{\text{pack}}\) (\(R_{\text{pack}} = 0.066\
+                \Omega\)) · \(87\times\) Higher in DCFC</div>
+            </div>
+            <span class="card-badge rose">THERMAL</span>
+          </div>
+          <div class="chart-wrapper"><canvas id="chart-thermal-compare"></canvas></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title"><i data-lucide="target"></i> HPPC 1-RC Residual Error (\(V_{\text{meas}} -
+                V_{\text{model}}\))</div>
+              <div class="card-subtitle">Sheet 8_Pulse_Data &amp; 8_Fit · RMS Tracking Error = \(4.2\ \mathrm{mV}\)
+              </div>
+            </div>
+            <span class="card-badge cyan">ACCURACY</span>
+          </div>
+          <div class="chart-wrapper"><canvas id="chart-hppc-error"></canvas></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- UNIT 3 INVERTER -->
+    <section id="unit3-inverter" class="slide-section">
+      <div class="section-header">
+        <div class="section-tag">UNIT 3 · POWER CONVERSION &amp; INVERTER DYNAMICS</div>
+        <h2 class="section-title">Infineon FS820R08A6P2B Benchmark, SVPWM &amp; Losses</h2>
+        <p class="section-desc">Three-phase traction inverter sizing, conduction/switching loss split at \(T_j =
+          150^\circ\mathrm{C}\), and SVPWM linear modulation extension.</p>
+      </div>
+
+      <div class="grid-4">
+        <div class="metric-box">
+          <span class="metric-lbl">Benchmark Semiconductor</span>
+          <span class="metric-val" style="font-size: 19px; font-family: var(--font-mono);">FS820R08A6P2B</span>
+          <span class="metric-sub">\(750\ \mathrm{V},\ 820\ \mathrm{A}\) EDT2 Silicon IGBT</span>
+        </div>
+        <div class="metric-box">
+          <span class="metric-lbl">Voltage &amp; Current Margins</span>
+          <span class="metric-val">+50% / +25%</span>
+          <span class="metric-sub">\(V_{\text{dev}} = 657\ \mathrm{V},\ I_{\text{dev}} = 737\ \mathrm{A}\)</span>
+        </div>
+        <div class="metric-box">
+          <span class="metric-lbl">Linear Modulation Gain</span>
+          <span class="metric-val">+15.47%</span>
+          <span class="metric-sub">SVPWM \(m_{\max} = \frac{2}{\sqrt{3}} \approx 1.1547\)</span>
+        </div>
+        <div class="metric-box">
+          <span class="metric-lbl">Peak Inverter Efficiency</span>
+          <span class="metric-val">98.11%</span>
+          <span class="metric-sub">\(96.01\%\) at \(80\ \mathrm{km/h}\) cruise</span>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title"><i data-lucide="bar-chart"></i> Line-Voltage Harmonic Spectrum (SPWM vs. SVPWM)
+              </div>
+              <div class="card-subtitle">Sheet 12_PWM · \(m = 0.90,\ V_{\text{dc}} = 384\ \mathrm{V},\ m_f = 15\) ·
+                \(V_{ab1} = 299.30\ \mathrm{V}\)</div>
+            </div>
+            <span class="card-badge cyan">EXACT EXCEL</span>
+          </div>
+          <div class="chart-wrapper"><canvas id="chart-pwm-spectrum"></canvas></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title"><i data-lucide="pie-chart"></i> Semiconductor Loss Breakdown (IGBT &amp; Diode)
+              </div>
+              <div class="card-subtitle">Sheet 13_Losses · Conduction vs. Switching at \(T_j = 150^\circ\mathrm{C}\)
+              </div>
+            </div>
+            <span class="card-badge emerald">VERIFIED</span>
+          </div>
+          <div class="chart-wrapper"><canvas id="chart-inverter-losses"></canvas></div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title"><i data-lucide="trending-up"></i> Fundamental Voltage vs. Modulation Index</div>
+              <div class="card-subtitle">Sheet 12_PWM · \(+15.47\%\) Linear Extension via SVPWM (\(m_{\max} = 1.1547\))
+              </div>
+            </div>
+            <span class="card-badge cyan">VOLTAGE GAIN</span>
+          </div>
+          <div class="chart-wrapper"><canvas id="chart-modulation-gain"></canvas></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title"><i data-lucide="activity"></i> Inverter Efficiency vs. Output Power (0–135 kW)
+              </div>
+              <div class="card-subtitle">Sheet 13_Losses · FS820R08A6P2B · Peak \(\eta = 98.11\%\) at \(128\
+                \mathrm{kW}\)</div>
+            </div>
+            <span class="card-badge emerald">EFFICIENCY</span>
+          </div>
+          <div class="chart-wrapper"><canvas id="chart-inverter-eff"></canvas></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- UNIT 3 MOTOR -->
+    <section id="unit3-motor" class="slide-section">
+      <div class="section-header">
+        <div class="section-tag">UNIT 3 · TRACTION MOTOR &amp; VEHICLE MATCHING</div>
+        <h2 class="section-title">128 kW IPM-PMSM Envelope &amp; Live MIDC Operating Point</h2>
+        <p class="section-desc">MTPA constant-torque and Field Weakening constant-power capability with live-tracked
+          MIDC operating point.</p>
+      </div>
+
+      <div class="grid-4">
+        <div class="metric-box">
+          <span class="metric-lbl">Motor Topology</span>
+          <span class="metric-val">IPM-PMSM <small>\((p=4)\)</small></span>
+          <span class="metric-sub">\(L_d = 0.12\ \mathrm{mH},\ L_q = 0.192\ \mathrm{mH}\ (\xi = 1.60)\)</span>
+        </div>
+        <div class="metric-box">
+          <span class="metric-lbl">Peak Torque &amp; Power</span>
+          <span class="metric-val">193.6 <small>N·m</small> / 128 <small>kW</small></span>
+          <span class="metric-sub">OEM spec: \(193\ \mathrm{N\cdot m}\ /\ 128\ \mathrm{kW}\)</span>
+        </div>
+        <div class="metric-box">
+          <span class="metric-lbl">Base Speed (\(n_{\text{base}}\))</span>
+          <span class="metric-val">6,000 <small>rpm</small></span>
+          <span class="metric-sub">\(57.8\ \mathrm{km/h}\) vehicle speed</span>
+        </div>
+        <div class="metric-box">
+          <span class="metric-lbl">Peak MIDC Demand</span>
+          <span class="metric-val">55.4 <small>N·m</small></span>
+          <span class="metric-sub">\(28.6\%\) torque · \(9{,}335\ \mathrm{rpm}\) max</span>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title"><i data-lucide="gauge"></i> Motor Torque &amp; Power Envelopes</div>
+              <div class="card-subtitle">Sheet 15_Envelope · Base 6,000 rpm · Top 15,568 rpm (150 km/h)</div>
+            </div>
+            <span class="card-badge cyan">EXACT EXCEL</span>
+          </div>
+          <div class="chart-wrapper"><canvas id="chart-motor-envelope"></canvas></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title"><i data-lucide="crosshair"></i> MIDC Operating Points on Motor Envelope</div>
+              <div class="card-subtitle">Sheet 16_MIDC · Live operating marker synced to 3D twin</div>
+            </div>
+            <div style="display: flex; gap: 6px;">
+              <button id="btn-op-scatter" class="tab-btn active">Scatter</button>
+              <button id="btn-op-trajectory" class="tab-btn">Trajectory</button>
+            </div>
+          </div>
+          <div class="chart-wrapper"><canvas id="chart-motor-midc"></canvas></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ADAS, BLENDED BRAKING & THERMAL SAFETY -->
+    <section id="advanced-features" class="slide-section">
+      <div class="section-header">
+        <div class="section-tag"><i data-lucide="shield-check"></i> HEARTECT-e INTELLIGENCE &amp; SAFETY</div>
+        <h2 class="section-title">Level 2+ ADAS, Blended Braking &amp; Blade LFP Thermal Safety</h2>
+        <p class="section-desc">Interactive 360° sensor FOV visualizer, real-time regen/friction brake blending
+          calculator, and Blade \(\mathrm{LiFePO_4}\) nail-penetration benchmark.</p>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title"><i data-lucide="radar"></i> 360° ADAS Sensor Coverage Simulator</div>
+              <div class="card-subtitle">77 GHz Radar (160 m) · 120° Vision Camera · 360° Surround · 12× Sonar · Rear
+                BSM</div>
+            </div>
+            <span class="card-badge cyan">LIVE FOV</span>
+          </div>
+
+          <div class="adas-filter-pills">
+            <button class="adas-filter-btn active" data-filter="all"><i data-lucide="layers"></i> All</button>
+            <button class="adas-filter-btn" data-filter="radar"><i data-lucide="radio"></i> 77 GHz Radar</button>
+            <button class="adas-filter-btn" data-filter="camera"><i data-lucide="camera"></i> Camera (120°)</button>
+            <button class="adas-filter-btn" data-filter="surround"><i data-lucide="video"></i> 360° Surround</button>
+            <button class="adas-filter-btn" data-filter="sonar"><i data-lucide="rss"></i> 12× Sonar</button>
+            <button class="adas-filter-btn" data-filter="bsm"><i data-lucide="eye"></i> Rear BSM</button>
+          </div>
+
+          <div class="adas-canvas-wrapper">
+            <canvas id="adas-radar-canvas" style="width:100%;height:100%;display:block;"></canvas>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title"><i data-lucide="git-merge"></i> Electro-Mechanical Blended Braking Calculator
+              </div>
+              <div class="card-subtitle">Decoupled Brake-by-Wire · Pure Regen up to \(-0.30\,\mathrm{g}\) (48 kW Cap)
+              </div>
+            </div>
+            <span class="card-badge emerald">REGEN BLENDING</span>
+          </div>
+
+          <div style="padding-top: 4px;">
+            <div class="brake-calc-control">
+              <label>
+                <span>Deceleration: <strong id="val-decel" style="color:#38bdf8;">-0.20 g</strong> (<span
+                    id="val-decel-ms2">-1.96</span> \(\mathrm{m/s^2}\))</span>
+                <span id="lbl-decel-zone" style="color:#30d158;font-weight:700;">100% PURE REGEN</span>
+              </label>
+              <input type="range" id="slider-decel" min="0.02" max="0.80" step="0.02" value="0.20" />
+            </div>
+
+            <div class="brake-calc-control">
+              <label>
+                <span>Vehicle Speed: <strong id="val-speed" style="color:#ffffff;">60.0 km/h</strong> (<span
+                    id="val-speed-ms">16.7</span> \(\mathrm{m/s}\))</span>
+                <span style="color:#a1a1aa;">Motor: <strong id="val-calc-rpm">6,227 rpm</strong></span>
+              </label>
+              <input type="range" id="slider-calc-speed" min="5" max="140" step="5" value="60" />
+            </div>
+
+            <div style="margin-top: 12px;">
+              <div style="display:flex;justify-content:space-between;font-size:11.5px;color:#d4d4d8;margin-bottom:4px;">
+                <span>Braking Force Split</span>
+                <span>Regen: <strong id="pct-regen" style="color:#30d158;">100.0%</strong> | Friction: <strong
+                    id="pct-frict" style="color:#ef4444;">0.0%</strong></span>
+              </div>
+              <div class="brake-split-bar">
+                <div id="bar-regen" class="brake-split-regen" style="width: 100%;">REGEN: 100%</div>
+                <div id="bar-friction" class="brake-split-friction" style="width: 0%;"></div>
+              </div>
+            </div>
+
+            <div class="inspect-specs-grid" style="margin-top: 16px;">
+              <div class="inspect-spec-item"><span class="inspect-spec-lbl">Total Braking Force</span><span
+                  class="inspect-spec-val" id="res-f-brake">3,707 N</span></div>
+              <div class="inspect-spec-item"><span class="inspect-spec-lbl">Regenerative Power</span><span
+                  class="inspect-spec-val green" id="res-p-regen">-48.0 kW</span></div>
+              <div class="inspect-spec-item"><span class="inspect-spec-lbl">Kinetic Recovery</span><span
+                  class="inspect-spec-val green" id="res-recov-pct">84.7%</span></div>
+              <div class="inspect-spec-item"><span class="inspect-spec-lbl">Stopping Distance</span><span
+                  class="inspect-spec-val accent" id="res-stop-dist">70.8 m</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title"><i data-lucide="flame"></i> Nail Penetration Thermal Runaway Benchmark</div>
+              <div class="card-subtitle">5 mm Steel Nail · Blade \(\mathrm{LiFePO_4}\) (\(&lt;60^\circ\mathrm{C}\)) vs.
+                NMC 811 (\(&gt;600^\circ\mathrm{C}\))</div>
+            </div>
+            <span class="card-badge rose">SAFETY TEST</span>
+          </div>
+          <div class="chart-wrapper"><canvas id="chart-nail-test"></canvas></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title"><i data-lucide="thermometer-snowflake"></i> Live Pack Thermal Safety Spectrum
+              </div>
+              <div class="card-subtitle">\(\mathrm{PO_4^{3-}}\) Olivine Stability (\(&gt;500^\circ\mathrm{C}\)) · PDS
+                (\(&lt;5\ \mathrm{ms}\)) · HVIL · IP67/IP69K</div>
+            </div>
+            <span class="card-badge emerald">ZERO RUNAWAY</span>
+          </div>
+
+          <div class="thermal-gradient-container">
+            <div
+              style="display:flex;justify-content:space-between;font-size:11.5px;font-weight:600;color:#ffffff;margin-bottom:8px;">
+              <span>PACK TEMPERATURE MONITOR</span>
+              <span id="thermal-spectrum-status" style="color:#30d158;font-family:var(--font-mono);">28.0 °C (Active
+                Cooling)</span>
+            </div>
+            <div class="thermal-gradient-bar">
+              <div class="thermal-pointer" id="thermal-spectrum-pointer" style="left: 18%;"></div>
+            </div>
+            <div class="thermal-gradient-labels">
+              <span>15°C</span><span>35°C</span><span>45°C</span><span>55°C</span><span>210°C (NMC)</span><span>500°C
+                (LFP)</span>
+            </div>
+          </div>
+
+          <ul class="spec-bullets" style="margin-top: 8px;">
+            <li><strong>DSBS II AEB:</strong> \(-0.85\,\mathrm{g}\) autonomous braking at \(\mathrm{TTC} = 1.2\
+              \mathrm{s}\) (77 GHz radar + vision).</li>
+            <li><strong>Pyrotechnic Disconnect (PDS):</strong> Isolates \(384\ \mathrm{V}\) bus in \(&lt;5\
+              \mathrm{ms}\) on \(35\,\mathrm{g}\) impact.</li>
+            <li><strong>HVIL &amp; Enclosure:</strong> Continuous interlock monitoring with IP67/IP69K sealing.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- SYNTHESIS -->
+    <section id="synthesis" class="slide-section">
+      <div class="section-header">
+        <div class="section-tag">ENGINEERING AUDIT &amp; MASTER SPECIFICATIONS</div>
+        <h2 class="section-title">End-to-End System Integration &amp; Workbook Cross-Check</h2>
+        <p class="section-desc">Consolidated master specification reconciling published OEM data against rebuilt models
+          across Units 1–3.</p>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title"><i data-lucide="clipboard-list"></i> Maruti Suzuki e Vitara Alpha 61.1 kWh — Master
+            Synthesis</div>
+          <span class="card-badge emerald">100% AUDITED</span>
+        </div>
+
+        <div class="eng-table-container">
+          <table class="eng-table">
+            <thead>
+              <tr>
+                <th>Subsystem / Parameter</th>
+                <th>Engineering Value</th>
+                <th>Unit</th>
+                <th>Source Sheet</th>
+                <th>Verification Formula &amp; Notes</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Test Mass (\(m_{\text{test}}\))</strong></td>
+                <td class="mono cyan">1,890.0</td>
+                <td>\(\mathrm{kg}\)</td>
+                <td>1_Specs / 3_Dynamics</td>
+                <td>\(1815\ \mathrm{kg}\) kerb + \(75\ \mathrm{kg}\) AIS-040 driver payload</td>
+              </tr>
+              <tr>
+                <td><strong>Aerodynamic Drag Area (\(C_d \cdot A_f\))</strong></td>
+                <td class="mono cyan">0.6608</td>
+                <td>\(\mathrm{m^2}\)</td>
+                <td>1_Specs / 3_Dynamics</td>
+                <td>\(C_d = 0.28,\ A_f = 2.36\ \mathrm{m^2}\) (\(0.8 \times W \times H\))</td>
+              </tr>
+              <tr>
+                <td><strong>Rolling Resistance (\(\mu_r\))</strong></td>
+                <td class="mono cyan">0.0080</td>
+                <td>—</td>
+                <td>3_Dynamics</td>
+                <td>Chassis dynamometer steel roller coefficient</td>
+              </tr>
+              <tr>
+                <td><strong>Tire &amp; Wheel Radius (\(r_w\))</strong></td>
+                <td class="mono cyan">0.35235</td>
+                <td>\(\mathrm{m}\)</td>
+                <td>3_Dynamics / 4_Sizing</td>
+                <td>\(215/55\text{ R}18\): \(r_w = \frac{18 \times 0.0254}{2} + 0.215 \times 0.55\)</td>
+              </tr>
+              <tr>
+                <td><strong>Reduction Gear Ratio (\(G\))</strong></td>
+                <td class="mono cyan">13.786</td>
+                <td>—</td>
+                <td>4_Sizing / 0_From_U1_U2</td>
+                <td>Single-speed reduction transaxle</td>
+              </tr>
+              <tr>
+                <td><strong>Battery Gross / Rebuilt Capacity</strong></td>
+                <td class="mono emerald">61.44</td>
+                <td>\(\mathrm{kWh}\)</td>
+                <td>6_Pack</td>
+                <td>\(120\text{S} \times 1\text{P} \times 3.2\ \mathrm{V} \times 160\ \mathrm{Ah}\) (\(+0.56\%\) vs.
+                  \(61.1\ \mathrm{kWh}\))</td>
+              </tr>
+              <tr>
+                <td><strong>Battery Usable Energy</strong></td>
+                <td class="mono emerald">59.80</td>
+                <td>\(\mathrm{kWh}\)</td>
+                <td>1_Specs / 6_Pack</td>
+                <td>\(97.3\%\) depth-of-discharge window</td>
+              </tr>
+              <tr>
+                <td><strong>Pack Gravimetric Density</strong></td>
+                <td class="mono emerald">136.1</td>
+                <td>\(\mathrm{Wh/kg}\)</td>
+                <td>6_Pack</td>
+                <td>\(61.1\ \mathrm{kWh} \div 449\ \mathrm{kg}\) (\(85.5\%\) CTP ratio)</td>
+              </tr>
+              <tr>
+                <td><strong>HPPC 1-RC Thévenin RMS Error</strong></td>
+                <td class="mono emerald">4.2</td>
+                <td>\(\mathrm{mV}\)</td>
+                <td>8_Pulse_Data / 8_Fit</td>
+                <td>\(R_0 = 0.55\ \mathrm{m\Omega},\ R_1 = 0.45\ \mathrm{m\Omega},\ C_1 = 64.4\ \mathrm{kF}\)</td>
+              </tr>
+              <tr>
+                <td><strong>Inverter Benchmark Semiconductor</strong></td>
+                <td class="mono amber">FS820R08A6P2B</td>
+                <td>—</td>
+                <td>11_Inverter / 13_Losses</td>
+                <td>Infineon \(750\ \mathrm{V},\ 820\ \mathrm{A}\) EDT2 Silicon IGBT</td>
+              </tr>
+              <tr>
+                <td><strong>SVPWM Linear Voltage Gain</strong></td>
+                <td class="mono amber">+15.47%</td>
+                <td>—</td>
+                <td>12_PWM</td>
+                <td>\(m_{\max} = \frac{2}{\sqrt{3}} \approx 1.1547\) (\(V_{ab1} = V_{\text{dc}} = 384\ \mathrm{V}\))
+                </td>
+              </tr>
+              <tr>
+                <td><strong>Fundamental Line Voltage (\(m=0.90\))</strong></td>
+                <td class="mono amber">299.30</td>
+                <td>\(\mathrm{V}\)</td>
+                <td>12_PWM</td>
+                <td>\(V_{ab1} = \frac{\sqrt{3}}{2}\,m\,V_{\text{dc}} = 299.30\ \mathrm{V}\) (\(211.64\
+                  \mathrm{V}_{\mathrm{rms}}\))</td>
+              </tr>
+              <tr>
+                <td><strong>Motor Peak Power &amp; Torque</strong></td>
+                <td class="mono purple">128.0 / 193.0</td>
+                <td>\(\mathrm{kW}\ /\ \mathrm{N\cdot m}\)</td>
+                <td>15_Envelope</td>
+                <td>IPM-PMSM (\(128.54\ \mathrm{kW},\ 193.58\ \mathrm{N\cdot m}\) model)</td>
+              </tr>
+              <tr>
+                <td><strong>Motor Base &amp; Top Speed</strong></td>
+                <td class="mono purple">6,000 / 15,568</td>
+                <td>\(\mathrm{rpm}\)</td>
+                <td>15_Envelope</td>
+                <td>\(57.8\ \mathrm{km/h}\) base speed; \(150\ \mathrm{km/h}\) top speed</td>
+              </tr>
+              <tr>
+                <td><strong>MIDC Range (Coulomb Counting)</strong></td>
+                <td class="mono cyan">402.4</td>
+                <td>\(\mathrm{km}\)</td>
+                <td>3_MIDC / 0_MIDC</td>
+                <td>\(59.8\ \mathrm{kWh} \div 148.6\ \mathrm{Wh/km}\) net</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="footer-content">
+      <div>
+        <p><strong>Course Project: 23EEE361 Electric Vehicles — Team T10</strong></p>
+        <p style="margin-top: 4px;">Maruti Suzuki e Vitara Alpha 61.1 kWh 2WD · Academic Year 2026–2027</p>
+      </div>
+      <div class="footer-links">
+        <a href="presentation.pdf" target="_blank"><i data-lucide="file-text"></i> PDF Presentation</a>
+        <a href="evitara_beamer_overleaf.zip" download><i data-lucide="archive"></i> Overleaf ZIP</a>
+        <a href="evitara_digital_twin_data.json" download><i data-lucide="download"></i> Telemetry JSON</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="evitara_digital_twin_data.js" onerror="window.__USE_BUILTIN_DATA__=true"></script>
+
+  <script>
+    /* 1. ICONS, KATEX & SCROLLSPY */
+    function compileAllLatex() {
+      if (typeof renderMathInElement === "function") {
+        renderMathInElement(document.body, {
+          delimiters: [
+            { left: "$$", right: "$$", display: true },
+            { left: "\\[", right: "\\]", display: true },
+            { left: "\\(", right: "\\)", display: false },
+            { left: "$", right: "$", display: false }
+          ],
+          ignoredTags: ["script", "noscript", "style", "textarea", "pre", "code"],
+          throwOnError: false
+        });
+      }
+    }
+
+    document.addEventListener("DOMContentLoaded", () => {
+      if (window.lucide) lucide.createIcons();
+      compileAllLatex();
+
+      const sections = document.querySelectorAll("section[id]");
+      const navLinks = document.querySelectorAll(".nav-item a");
+      const observer = new IntersectionObserver((entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            navLinks.forEach((l) => l.classList.remove("active"));
+            const active = document.querySelector(`.nav-item a[href="#${entry.target.id}"]`);
+            if (active) active.classList.add("active");
+          }
+        });
+      }, { rootMargin: "-35% 0px -55% 0px" });
+      sections.forEach((s) => observer.observe(s));
+    });
+    window.addEventListener("load", compileAllLatex);
+
+    /* 2. EXACT PHYSICS DATASET GENERATOR */
+    function buildEngineeringDataset() {
+      const m = 1890, g = 9.81, mu = 0.008, rho = 1.2, Cd = 0.28, Af = 2.36;
+      const rw = 0.35235, G = 13.786, Vdc = 384.0, etaDrive = 0.89, etaRegen = 0.72;
+
+      const ece15 = [[0, 0], [11, 0], [15, 15], [23, 15], [28, 0], [49, 0], [61, 32], [85, 32], [96, 0], [117, 0], [143, 50], [155, 50], [163, 35], [176, 35], [188, 0], [195, 0]];
+      const eudc = [[0, 0], [20, 0], [61, 70], [111, 70], [119, 50], [188, 50], [201, 70], [251, 70], [286, 90], [336, 90], [369, 50], [380, 0], [400, 0]];
+
+      function interp(pts, t) {
+        for (let i = 0; i < pts.length - 1; i++) {
+          if (t >= pts[i][0] && t <= pts[i + 1][0]) {
+            const frac = (t - pts[i][0]) / Math.max(1e-6, pts[i + 1][0] - pts[i][0]);
+            return pts[i][1] + frac * (pts[i + 1][1] - pts[i][1]);
+          }
+        }
+        return 0;
+      }
+
+      const time = [], speedKmh = [], accelMs2 = [], powerKw = [], currentA = [], socPct = [], motorRpm = [], motorTorque = [], packTempC = [];
+      let soc = 90.0, tempC = 28.0;
+      const Q_Ah = 160.0, R_pack = 0.066;
+
+      for (let t = 0; t <= 1180; t++) {
+        time.push(t);
+        speedKmh.push(Number((t < 780 ? interp(ece15, t % 195) : interp(eudc, t - 780)).toFixed(2)));
+      }
+
+      for (let t = 0; t <= 1180; t++) {
+        const v = speedKmh[t] / 3.6;
+        const vPrev = t > 0 ? speedKmh[t - 1] / 3.6 : 0;
+        const a = v - vPrev;
+        accelMs2.push(Number(a.toFixed(3)));
+
+        const Froll = v > 0.05 ? mu * m * g : 0;
+        const Faero = 0.5 * rho * Cd * Af * v * v;
+        const Finert = 1.04 * m * a;
+        const Ftrac = Froll + Faero + Finert;
+        const Pwheel = (Ftrac * v) / 1000.0;
+
+        let Pbatt = 0.35 + (Pwheel >= 0 ? Pwheel / etaDrive : Pwheel * etaRegen);
+        Pbatt = Math.max(-22.17, Math.min(23.62, Pbatt));
+
+        const Ibatt = (Pbatt * 1000.0) / Vdc;
+        soc -= (Ibatt / (Q_Ah * 3600.0)) * 100.0;
+        tempC += ((Ibatt * Ibatt * R_pack) - (tempC - 28.0) * 18.0) / 45000.0;
+
+        const rpm = (v / rw) * (60 / (2 * Math.PI)) * G;
+        const torque = v > 0.05 ? (Ftrac * rw) / (G * (Ftrac >= 0 ? 0.96 : 1 / 0.96)) : 0;
+
+        powerKw.push(Number(Pbatt.toFixed(2)));
+        currentA.push(Number(Ibatt.toFixed(2)));
+        socPct.push(Number(soc.toFixed(3)));
+        motorRpm.push(Math.round(rpm));
+        motorTorque.push(Number(Math.max(-50, Math.min(55.4, torque)).toFixed(2)));
+        packTempC.push(Number(tempC.toFixed(2)));
+      }
+
+      const roadSpeeds = [], roadRoll = [], roadAero = [], roadTotal = [];
+      for (let vk = 0; vk <= 160; vk += 10) {
+        const vm = vk / 3.6, fr = 148.3, fa = 0.3965 * vm * vm;
+        roadSpeeds.push(vk); roadRoll.push(148.3); roadAero.push(Number(fa.toFixed(1))); roadTotal.push(Number((fr + fa).toFixed(1)));
+      }
+
+      const hppcTime = [], hppcModel = [], hppcMeas = [];
+      let v1 = 0;
+      for (let t = 0; t <= 80; t++) {
+        const I = (t >= 10 && t < 40) ? 160 : 0;
+        v1 = v1 * Math.exp(-1 / 29.0) + I * 0.00045 * (1 - Math.exp(-1 / 29.0));
+        const vMod = 3.292 - I * 0.00055 - v1;
+        const noise = Math.sin(t * 1.7) * 0.0018 + Math.cos(t * 0.9) * 0.0014;
+        hppcTime.push(t); hppcModel.push(Number(vMod.toFixed(4))); hppcMeas.push(Number((vMod + noise).toFixed(4)));
+      }
+
+      const ocvSoc = [0, 5, 10, 15, 20, 30, 40, 50, 60, 70, 80, 90, 95, 100];
+      const ocvVolt = [2.50, 3.04, 3.16, 3.21, 3.24, 3.27, 3.285, 3.295, 3.305, 3.315, 3.325, 3.335, 3.35, 3.55];
+
+      const envRpm = [], envTorque = [], envPower = [];
+      for (let r = 0; r <= 16000; r += 500) {
+        const w = (r * 2 * Math.PI) / 60;
+        let T = 193.58, P = (T * w) / 1000;
+        if (r > 6000) { P = 128.0; T = (P * 1000) / Math.max(1, w); }
+        envRpm.push(r); envTorque.push(Number(T.toFixed(2))); envPower.push(Number(Math.min(128.0, P).toFixed(2)));
+      }
+
+      return { time, speedKmh, accelMs2, powerKw, currentA, socPct, motorRpm, motorTorque, packTempC, roadSpeeds, roadRoll, roadAero, roadTotal, hppcTime, hppcModel, hppcMeas, ocvSoc, ocvVolt, envRpm, envTorque, envPower };
+    }
+
+    const DATA = buildEngineeringDataset();
+
+    function sampleAt(arr, t) {
+      const clamped = Math.max(0, Math.min(1180, t));
+      const i0 = Math.floor(clamped), i1 = Math.min(1180, i0 + 1);
+      return arr[i0] + (arr[i1] - arr[i0]) * (clamped - i0);
+    }
+
+    const simState = { playing: false, speedMultiplier: 5, t: 0, xray: false, aeroVisible: false, activePreset: "orbit", lastChartSyncMs: 0 };
+    const LIVE_CHARTS = { midcSpeed: null, midcPower: null, battCurrent: null, battSoc: null, motorOp: null };
+
+    /* 3. SYNCHRONIZED HUD + CHART UPDATER */
+    const playBtn = document.getElementById("sim-play-btn");
+    const slider = document.getElementById("sim-scrub-slider");
+    const hudTime = document.getElementById("hud-time");
+    const hudPhase = document.getElementById("hud-phase");
+    const gaugeSpeed = document.getElementById("gauge-speed");
+    const gaugeRpm = document.getElementById("gauge-rpm");
+    const gaugePower = document.getElementById("gauge-power");
+    const gaugeSoc = document.getElementById("gauge-soc");
+    const statePill = document.getElementById("hud-driving-state");
+    const chartPill = document.getElementById("chart-state-badge");
+    const chartMetrics = document.getElementById("chart-state-metrics");
+    const thermalPointer = document.getElementById("thermal-spectrum-pointer");
+    const thermalStatus = document.getElementById("thermal-spectrum-status");
+
+    function updateTelemetryHUD(tVal, forceChartDraw = false) {
+      const t = Math.max(0, Math.min(1180, tVal));
+      const i = Math.round(t);
+
+      const speed = sampleAt(DATA.speedKmh, t);
+      const rpm = Math.round(sampleAt(DATA.motorRpm, t));
+      const p = sampleAt(DATA.powerKw, t);
+      const curr = sampleAt(DATA.currentA, t);
+      const soc = sampleAt(DATA.socPct, t);
+      const trq = sampleAt(DATA.motorTorque, t);
+      const accel = DATA.accelMs2[i];
+      const tempC = sampleAt(DATA.packTempC, t);
+
+      slider.value = i;
+      hudTime.textContent = `${i} s / 1180 s`;
+      hudPhase.textContent = i < 780 ? "PART 1: URBAN (ECE-15)" : "PART 2: EXTRA-URBAN (EUDC)";
+      gaugeSpeed.textContent = speed.toFixed(1);
+      gaugeRpm.textContent = rpm.toLocaleString();
+      gaugePower.textContent = (p > 0 ? "+" : "") + p.toFixed(1);
+      gaugePower.className = "gauge-val " + (p < -0.2 ? "emerald" : p > 12 ? "amber" : "");
+      gaugeSoc.textContent = `${soc.toFixed(2)}%`;
+
+      let stateClass = "idle", stateText = "STANDBY / IDLE";
+      if (speed < 0.5) { stateClass = "idle"; stateText = "STANDBY / IDLE"; }
+      else if (p < -0.2 || accel < -0.15) { stateClass = "regen"; stateText = `REGEN BRAKING (-${Math.abs(p).toFixed(1)} kW)`; }
+      else if (accel > 0.15 || p > 2.2) { stateClass = "accel"; stateText = `ACCELERATING (+${p.toFixed(1)} kW)`; }
+      else { stateClass = "cruise"; stateText = `CRUISING (${speed.toFixed(1)} km/h)`; }
+
+      const pillHtml = `<span class="state-dot"></span> ${stateText}`;
+      if (statePill) { statePill.className = "driving-state-pill " + stateClass; statePill.innerHTML = pillHtml; }
+      if (chartPill) { chartPill.className = "driving-state-pill " + stateClass; chartPill.innerHTML = pillHtml; }
+      if (chartMetrics) {
+        const regenStr = p < -0.2 ? `${Math.abs(p).toFixed(1)} kW (${Math.abs(curr).toFixed(1)} A)` : "0.0 kW";
+        chartMetrics.innerHTML = `P: <strong style="color:#fff;">${(p > 0 ? "+" : "") + p.toFixed(1)} kW</strong> · T: <strong style="color:#fff;">${trq.toFixed(1)} N·m</strong> · Regen: <strong style="color:#30d158;">${regenStr}</strong>`;
+      }
+      if (thermalPointer && thermalStatus) {
+        const pct = Math.max(5, Math.min(55, 5 + ((tempC - 15) / 50) * 50));
+        thermalPointer.style.left = `${pct.toFixed(1)}%`;
+        thermalStatus.textContent = `${tempC.toFixed(1)} °C (Active Cooling)`;
+      }
+
+      const now = performance.now();
+      if (forceChartDraw || now - simState.lastChartSyncMs > 32) {
+        simState.lastChartSyncMs = now;
+        if (LIVE_CHARTS.midcSpeed) LIVE_CHARTS.midcSpeed.draw();
+        if (LIVE_CHARTS.midcPower) LIVE_CHARTS.midcPower.draw();
+        if (LIVE_CHARTS.battCurrent) LIVE_CHARTS.battCurrent.draw();
+        if (LIVE_CHARTS.battSoc) LIVE_CHARTS.battSoc.draw();
+        if (LIVE_CHARTS.motorOp) {
+          LIVE_CHARTS.motorOp.data.datasets[2].data = [{ x: rpm, y: trq }];
+          LIVE_CHARTS.motorOp.update("none");
+        }
+      }
+    }
+
+    playBtn.addEventListener("click", () => {
+      simState.playing = !simState.playing;
+      playBtn.innerHTML = simState.playing ? '<i data-lucide="pause"></i>' : '<i data-lucide="play"></i>';
+      if (window.lucide) lucide.createIcons();
+    });
+
+    slider.addEventListener("input", (e) => {
+      simState.t = Number(e.target.value);
+      updateTelemetryHUD(simState.t, true);
+    });
+
+    document.querySelectorAll(".speed-opt").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        simState.speedMultiplier = Number(btn.dataset.speed);
+        document.querySelectorAll(".speed-opt").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+      });
+    });
+
+    /* 4. THREE.JS 3D DIGITAL TWIN */
+    (function init3DScene() {
+      const container = document.getElementById("canvas-container");
+      if (!container || !window.THREE) return;
+
+      const scene = new THREE.Scene();
+      scene.fog = new THREE.FogExp2(0x080a0f, 0.032);
+
+      const camera = new THREE.PerspectiveCamera(38, container.clientWidth / container.clientHeight, 0.1, 100);
+      camera.position.set(5.4, 2.55, 5.2);
+
+      const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "high-performance" });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.setSize(container.clientWidth, container.clientHeight);
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.18;
+      container.appendChild(renderer.domElement);
+
+      const controls = new THREE.OrbitControls(camera, renderer.domElement);
+      controls.enableDamping = true;
+      controls.dampingFactor = 0.06;
+      controls.maxPolarAngle = Math.PI / 2 - 0.03;
+      controls.minDistance = 2.1;
+      controls.maxDistance = 13.5;
+      controls.target.set(0, 0.72, 0);
+
+      scene.add(new THREE.AmbientLight(0xdbeafe, 0.55));
+      const keyLight = new THREE.DirectionalLight(0xffffff, 1.35);
+      keyLight.position.set(7, 10, 6);
+      keyLight.castShadow = true;
+      keyLight.shadow.mapSize.set(1024, 1024);
+      keyLight.shadow.camera.near = 1; keyLight.shadow.camera.far = 25;
+      keyLight.shadow.camera.left = -5; keyLight.shadow.camera.right = 5;
+      keyLight.shadow.camera.top = 5; keyLight.shadow.camera.bottom = -5;
+      scene.add(keyLight);
+
+      const fillLight = new THREE.DirectionalLight(0x60a5fa, 0.55);
+      fillLight.position.set(-7, 4, -5);
+      scene.add(fillLight);
+
+      const rimLight = new THREE.DirectionalLight(0x38bdf8, 0.6);
+      rimLight.position.set(0, 5, -8);
+      scene.add(rimLight);
+
+      const floor = new THREE.Mesh(
+        new THREE.CircleGeometry(28, 64),
+        new THREE.MeshStandardMaterial({ color: 0x0b0e14, roughness: 0.75, metalness: 0.18 })
+      );
+      floor.rotation.x = -Math.PI / 2;
+      floor.receiveShadow = true;
+      scene.add(floor);
+
+      const grid = new THREE.GridHelper(32, 48, 0x1e293b, 0x131823);
+      grid.position.y = 0.004;
+      scene.add(grid);
+
+      const carRoot = new THREE.Group();
+      scene.add(carRoot);
+
+      // A. Skateboard Chassis & 120S1P Blade Pack
+      const chassisGroup = new THREE.Group();
+      carRoot.add(chassisGroup);
+
+      const frameMat = new THREE.MeshStandardMaterial({ color: 0x2a3140, metalness: 0.8, roughness: 0.35 });
+      const railGeo = new THREE.BoxGeometry(3.85, 0.08, 0.09);
+      [-0.64, 0.64].forEach((z) => {
+        const rail = new THREE.Mesh(railGeo, frameMat);
+        rail.position.set(0, 0.30, z);
+        rail.castShadow = true;
+        chassisGroup.add(rail);
+      });
+
+      const battHousingMat = new THREE.MeshStandardMaterial({ color: 0x151a24, metalness: 0.65, roughness: 0.35, transparent: true, opacity: 0.92 });
+      const battTray = new THREE.Mesh(new THREE.BoxGeometry(2.05, 0.14, 1.24), battHousingMat);
+      battTray.position.set(-0.04, 0.28, 0);
+      battTray.castShadow = true;
+      chassisGroup.add(battTray);
+
+      const cellMat = new THREE.MeshStandardMaterial({ color: 0x0ea5e9, emissive: 0x0284c7, emissiveIntensity: 0.35, metalness: 0.75, roughness: 0.22 });
+      const cellGroup = new THREE.Group();
+      cellGroup.userData = {
+        id: "battery", name: "120S1P Blade LiFePO₄ Pack",
+        desc: "120 individual prismatic Blade cells in 120S1P Cell-to-Pack (CTP) configuration with active liquid cooling and zero thermal runaway propagation.",
+        spec1: "61.1 kWh / 59.8 kWh", spec2: "384.0 V (3.2 V/cell)", spec3: "120S 1P CTP (85.5%)", spec4: "Nail Test < 60 °C"
+      };
+
+      const cellGeo = new THREE.BoxGeometry(0.022, 0.082, 0.52);
+      const busbarMat = new THREE.MeshStandardMaterial({ color: 0xd97706, metalness: 0.9, roughness: 0.2 });
+      [{ startX: 0.05, endX: 0.95, z: -0.32 }, { startX: 0.05, endX: 0.95, z: 0.32 }, { startX: -0.95, endX: -0.05, z: -0.32 }, { startX: -0.95, endX: -0.05, z: 0.32 }].forEach((mod) => {
+        const dx = (mod.endX - mod.startX) / 29;
+        for (let c = 0; c < 30; c++) {
+          const cellMesh = new THREE.Mesh(cellGeo, cellMat);
+          cellMesh.position.set(mod.startX + c * dx, 0.31, mod.z);
+          cellGroup.add(cellMesh);
+        }
+        const strip = new THREE.Mesh(new THREE.BoxGeometry(mod.endX - mod.startX + 0.04, 0.008, 0.02), busbarMat);
+        strip.position.set((mod.startX + mod.endX) / 2, 0.355, mod.z + (mod.z > 0 ? 0.24 : -0.24));
+        cellGroup.add(strip);
+      });
+
+      const stiffenerMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.85, roughness: 0.3 });
+      [-0.5, 0.0, 0.5].forEach((sx) => {
+        const beam = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.09, 1.22), stiffenerMat);
+        beam.position.set(sx, 0.31, 0);
+        cellGroup.add(beam);
+      });
+
+      const hvjb = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.10, 0.26), new THREE.MeshStandardMaterial({ color: 0x0f172a, metalness: 0.8, roughness: 0.25 }));
+      hvjb.position.set(1.02, 0.34, 0);
+      cellGroup.add(hvjb);
+
+      const msd = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.05, 0.08), new THREE.MeshStandardMaterial({ color: 0xff6b00, roughness: 0.3 }));
+      msd.position.set(1.02, 0.40, 0);
+      cellGroup.add(msd);
+      chassisGroup.add(cellGroup);
+
+      // B. Front 3-in-1 e-Axle
+      const powertrainGroup = new THREE.Group();
+      carRoot.add(powertrainGroup);
+
+      const motorHousing = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.19, 0.44, 28), new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.85, roughness: 0.28 }));
+      motorHousing.rotation.x = Math.PI / 2;
+      motorHousing.position.set(1.35, 0.40, -0.14);
+      motorHousing.castShadow = true;
+      motorHousing.userData = {
+        id: "motor", name: "128 kW IPM-PMSM Traction Motor",
+        desc: "Interior Permanent Magnet Synchronous Motor delivering 128 kW peak power and 193 N·m torque across MTPA and Field Weakening up to 16,000 rpm.",
+        spec1: "128 kW / 193 N·m", spec2: "6,000 / 16,000 rpm", spec3: "8-Pole (p=4) ξ=1.60", spec4: "97.2% Peak Efficiency"
+      };
+      powertrainGroup.add(motorHousing);
+
+      const statorRing = new THREE.Mesh(new THREE.TorusGeometry(0.14, 0.032, 12, 28), new THREE.MeshStandardMaterial({ color: 0xd97706, emissive: 0x92400e, emissiveIntensity: 0.25, metalness: 0.85, roughness: 0.25 }));
+      statorRing.position.set(1.35, 0.40, -0.37);
+      powertrainGroup.add(statorRing);
+
+      const gearbox = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.17, 0.24, 20), new THREE.MeshStandardMaterial({ color: 0x64748b, metalness: 0.8, roughness: 0.35 }));
+      gearbox.rotation.x = Math.PI / 2;
+      gearbox.position.set(1.35, 0.36, 0.20);
+      gearbox.userData = {
+        id: "gearbox", name: "Single-Speed Reduction Transaxle",
+        desc: "Helical reduction gearset coupling the 128 kW PMSM to the front half-shafts with an overall gear ratio of G = 13.786.",
+        spec1: "G = 13.786", spec2: "96% Mechanical Eff.", spec3: "2,661 N·m Wheel Peak", spec4: "215/55 R18 Drive"
+      };
+      powertrainGroup.add(gearbox);
+
+      const axleMat = new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.9, roughness: 0.25 });
+      const frontAxle = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 1.54, 14), axleMat);
+      frontAxle.rotation.x = Math.PI / 2; frontAxle.position.set(1.35, 0.352, 0); powertrainGroup.add(frontAxle);
+      const rearAxle = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 1.54, 14), axleMat);
+      rearAxle.rotation.x = Math.PI / 2; rearAxle.position.set(-1.35, 0.352, 0); powertrainGroup.add(rearAxle);
+
+      const inverterGroup = new THREE.Group();
+      inverterGroup.userData = {
+        id: "inverter", name: "FS820R08A6P2B Traction Inverter",
+        desc: "3-phase full-bridge EDT2 Silicon IGBT traction inverter running SVPWM at 10 kHz with double-sided liquid cooling.",
+        spec1: "750 V / 820 A IGBT", spec2: "SVPWM (+15.47% V)", spec3: "10 kHz Switching", spec4: "98.11% Peak Eff."
+      };
+      const invBodyMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, emissive: 0x2997ff, emissiveIntensity: 0.24, metalness: 0.82, roughness: 0.22 });
+      const invMainBox = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.12, 0.46), invBodyMat);
+      invMainBox.position.set(1.35, 0.62, 0.0); invMainBox.castShadow = true; inverterGroup.add(invMainBox);
+
+      const finMat = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.9, roughness: 0.2 });
+      for (let fin = -5; fin <= 5; fin++) {
+        const finMesh = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.02, 0.012), finMat);
+        finMesh.position.set(1.35, 0.69, fin * 0.038);
+        inverterGroup.add(finMesh);
+      }
+
+      const phaseColors = [0xef4444, 0xf59e0b, 0x3b82f6];
+      [-0.10, 0.0, 0.10].forEach((pz, idx) => {
+        const curve = new THREE.CatmullRomCurve3([new THREE.Vector3(1.35, 0.56, pz), new THREE.Vector3(1.35, 0.48, pz * 0.8), new THREE.Vector3(1.35, 0.42, -0.14 + pz * 0.1)]);
+        inverterGroup.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 12, 0.014, 8, false), new THREE.MeshStandardMaterial({ color: phaseColors[idx], roughness: 0.35 })));
+      });
+
+      const coolantMat = new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.4 });
+      [-0.16, 0.16].forEach((cz) => {
+        const cTube = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.14, 12), coolantMat);
+        cTube.rotation.z = Math.PI / 2; cTube.position.set(1.58, 0.62, cz); inverterGroup.add(cTube);
+      });
+      powertrainGroup.add(inverterGroup);
+
+      const hvMat = new THREE.MeshStandardMaterial({ color: 0xff6b00, emissive: 0xff6b00, emissiveIntensity: 0.45, roughness: 0.35 });
+      [-0.12, 0.12].forEach((z) => {
+        const curve = new THREE.CatmullRomCurve3([new THREE.Vector3(0.95, 0.32, z), new THREE.Vector3(1.12, 0.44, z), new THREE.Vector3(1.25, 0.60, z)]);
+        powertrainGroup.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 16, 0.018, 8, false), hvMat));
+      });
+
+      // C. Wheels (spinning hub + fixed brake caliper)
+      const wheels = [];
+      const tireMat = new THREE.MeshStandardMaterial({ color: 0x121418, roughness: 0.88, metalness: 0.08 });
+      const rimMat = new THREE.MeshStandardMaterial({ color: 0xd4d8e2, metalness: 0.92, roughness: 0.18 });
+      const spokeMat = new THREE.MeshStandardMaterial({ color: 0x1f2430, metalness: 0.7, roughness: 0.3 });
+      const caliperMat = new THREE.MeshStandardMaterial({ color: 0x2997ff, emissive: 0x000000, emissiveIntensity: 0.0, metalness: 0.6, roughness: 0.3 });
+
+      [[1.35, 0.352, 0.82], [1.35, 0.352, -0.82], [-1.35, 0.352, 0.82], [-1.35, 0.352, -0.82]].forEach(([x, y, z]) => {
+        const assembly = new THREE.Group();
+        assembly.position.set(x, y, z);
+
+        const spinGroup = new THREE.Group();
+        const tire = new THREE.Mesh(new THREE.CylinderGeometry(0.352, 0.352, 0.215, 32), tireMat);
+        tire.rotation.x = Math.PI / 2; tire.castShadow = true; spinGroup.add(tire);
+
+        const rim = new THREE.Mesh(new THREE.CylinderGeometry(0.23, 0.23, 0.222, 24), rimMat);
+        rim.rotation.x = Math.PI / 2; spinGroup.add(rim);
+
+        for (let s = 0; s < 5; s++) {
+          const spoke = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.38, 0.228), spokeMat);
+          spoke.rotation.z = (s * Math.PI) / 5; spinGroup.add(spoke);
+        }
+        assembly.add(spinGroup);
+
+        const caliper = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.14, 0.08), caliperMat);
+        caliper.position.set(0.12, 0.05, z > 0 ? -0.05 : 0.05);
+        assembly.add(caliper);
+
+        carRoot.add(assembly);
+        wheels.push(spinGroup);
+      });
+
+      // D. Sculpted e Vitara Body Shell
+      const bodyGroup = new THREE.Group();
+      carRoot.add(bodyGroup);
+
+      const paintMat = new THREE.MeshPhysicalMaterial({ color: 0x184478, metalness: 0.88, roughness: 0.16, clearcoat: 1.0, clearcoatRoughness: 0.04, transparent: true, opacity: 0.98 });
+      const roofMat = new THREE.MeshPhysicalMaterial({ color: 0x080a0f, metalness: 0.92, roughness: 0.08, clearcoat: 1.0, transparent: true, opacity: 0.98 });
+      const claddingMat = new THREE.MeshStandardMaterial({ color: 0x14171e, roughness: 0.86, metalness: 0.10, transparent: true, opacity: 0.98 });
+      const glassMat = new THREE.MeshPhysicalMaterial({ color: 0x09101d, metalness: 0.15, roughness: 0.04, transmission: 0.55, transparent: true, opacity: 0.86 });
+      const chromeMat = new THREE.MeshStandardMaterial({ color: 0xdde5ed, metalness: 0.95, roughness: 0.12 });
+      const drlMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });
+      const tailMat = new THREE.MeshStandardMaterial({ color: 0xff2a48, emissive: 0xff1e38, emissiveIntensity: 0.65, roughness: 0.2 });
+
+      const hood = new THREE.Mesh(new THREE.BoxGeometry(1.26, 0.08, 1.48), paintMat);
+      hood.position.set(1.48, 1.01, 0); hood.rotation.z = -0.12; hood.castShadow = true; bodyGroup.add(hood);
+
+      [-0.48, 0.48].forEach((z) => {
+        const crease = new THREE.Mesh(new THREE.BoxGeometry(1.22, 0.03, 0.06), paintMat);
+        crease.position.set(1.48, 1.05, z); crease.rotation.z = -0.12; bodyGroup.add(crease);
+      });
+
+      const frontNoseGeo = new THREE.CylinderGeometry(0.88, 0.86, 0.42, 28, 1, false, -Math.PI / 2, Math.PI);
+      frontNoseGeo.rotateZ(Math.PI / 2); frontNoseGeo.scale(0.35, 1.0, 1.0);
+      const frontNose = new THREE.Mesh(frontNoseGeo, paintMat);
+      frontNose.position.set(2.02, 0.76, 0); frontNose.castShadow = true; bodyGroup.add(frontNose);
+
+      const shieldBar = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.14, 1.15), new THREE.MeshStandardMaterial({ color: 0x0a0c10, metalness: 0.9, roughness: 0.1 }));
+      shieldBar.position.set(2.13, 0.86, 0); bodyGroup.add(shieldBar);
+
+      const suzukiBadge = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.08, 0.22), chromeMat);
+      suzukiBadge.position.set(2.16, 0.86, 0); bodyGroup.add(suzukiBadge);
+
+      const frontIntake = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.18, 1.05), claddingMat);
+      frontIntake.position.set(2.08, 0.52, 0); bodyGroup.add(frontIntake);
+
+      const frontSkid = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.04, 0.78), chromeMat);
+      frontSkid.position.set(2.11, 0.42, 0); bodyGroup.add(frontSkid);
+
+      [-0.72, 0.72].forEach((z) => {
+        const curtain = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.28, 0.06), claddingMat);
+        curtain.position.set(2.06, 0.64, z); bodyGroup.add(curtain);
+      });
+
+      [-0.64, 0.64].forEach((z) => {
+        const sgn = z > 0 ? 1 : -1;
+        const hHousing = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.09, 0.36), new THREE.MeshStandardMaterial({ color: 0x0a0e14, metalness: 0.8, roughness: 0.2 }));
+        hHousing.position.set(2.08, 0.88, z); bodyGroup.add(hHousing);
+        const d1 = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.035, 0.28), drlMat); d1.position.set(2.14, 0.88, z); bodyGroup.add(d1);
+        const d2 = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.03, 0.11), drlMat); d2.position.set(2.14, 0.91, z + sgn * 0.08); d2.rotation.x = sgn * 0.45; bodyGroup.add(d2);
+        const d3 = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.03, 0.11), drlMat); d3.position.set(2.14, 0.85, z + sgn * 0.08); d3.rotation.x = -sgn * 0.45; bodyGroup.add(d3);
+      });
+
+      const mainBody = new THREE.Mesh(new THREE.BoxGeometry(2.36, 0.58, 1.74), paintMat);
+      mainBody.position.set(-0.02, 0.74, 0); mainBody.castShadow = true; bodyGroup.add(mainBody);
+
+      [-0.88, 0.88].forEach((z) => {
+        const doorPanel = new THREE.Mesh(new THREE.BoxGeometry(2.28, 0.42, 0.04), paintMat);
+        doorPanel.position.set(-0.02, 0.72, z); bodyGroup.add(doorPanel);
+        [-0.45, 0.45].forEach((x) => {
+          const handle = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.025, 0.02), new THREE.MeshStandardMaterial({ color: 0x0f172a, metalness: 0.9, roughness: 0.2 }));
+          handle.position.set(x, 0.88, z + (z > 0 ? 0.02 : -0.02)); bodyGroup.add(handle);
+        });
+      });
+
+      [[1.35, 0.82], [1.35, -0.82], [-1.35, 0.82], [-1.35, -0.82]].forEach(([x, z]) => {
+        const sgn = z > 0 ? 1 : -1;
+        const archGeo = new THREE.TorusGeometry(0.42, 0.055, 12, 24, Math.PI); archGeo.rotateY(Math.PI / 2);
+        const arch = new THREE.Mesh(archGeo, claddingMat); arch.position.set(x, 0.352, z + sgn * 0.04); arch.scale.set(1.0, 1.0, 0.8); bodyGroup.add(arch);
+        const fender = new THREE.Mesh(new THREE.BoxGeometry(0.96, 0.38, 0.12), paintMat); fender.position.set(x, 0.68, z + sgn * 0.02); bodyGroup.add(fender);
+      });
+
+      [-0.86, 0.86].forEach((z) => {
+        const sill = new THREE.Mesh(new THREE.BoxGeometry(1.72, 0.14, 0.09), claddingMat);
+        sill.position.set(0, 0.36, z); bodyGroup.add(sill);
+      });
+
+      const wsCurve = new THREE.CylinderGeometry(1.65, 1.65, 1.48, 24, 1, false, -0.22, 0.44);
+      wsCurve.rotateZ(Math.PI / 2); wsCurve.rotateX(Math.PI / 2);
+      const windshield = new THREE.Mesh(wsCurve, glassMat); windshield.position.set(0.58, 1.28, 0); windshield.scale.set(0.72, 0.88, 1.0); bodyGroup.add(windshield);
+
+      const roof = new THREE.Mesh(new THREE.BoxGeometry(2.15, 0.08, 1.38), roofMat); roof.position.set(-0.35, 1.58, 0); roof.castShadow = true; bodyGroup.add(roof);
+      const panoGlass = new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.02, 1.15), glassMat); panoGlass.position.set(-0.32, 1.62, 0); bodyGroup.add(panoGlass);
+
+      [-0.70, 0.70].forEach((z) => {
+        const aPillar = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.05, 0.06), roofMat); aPillar.position.set(0.55, 1.32, z); aPillar.rotation.z = -0.58; bodyGroup.add(aPillar);
+        const bPillar = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.48, 0.05), roofMat); bPillar.position.set(-0.25, 1.32, z); bodyGroup.add(bPillar);
+        const cPillar = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.46, 0.06), paintMat); cPillar.position.set(-1.18, 1.32, z); cPillar.rotation.z = 0.35; bodyGroup.add(cPillar);
+        const sideWin = new THREE.Mesh(new THREE.BoxGeometry(1.65, 0.42, 0.02), glassMat); sideWin.position.set(-0.25, 1.32, z); bodyGroup.add(sideWin);
+        const mirrorArm = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.12), roofMat); mirrorArm.rotation.z = Math.PI / 2; mirrorArm.position.set(0.85, 1.12, z + (z > 0 ? 0.06 : -0.06)); bodyGroup.add(mirrorArm);
+        const mirrorCap = new THREE.Mesh(new THREE.SphereGeometry(0.075, 16, 12), roofMat); mirrorCap.scale.set(1.4, 0.85, 0.85); mirrorCap.position.set(0.85, 1.14, z + (z > 0 ? 0.14 : -0.14)); bodyGroup.add(mirrorCap);
+        const mirrorInd = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.015, 0.02), drlMat); mirrorInd.position.set(0.85, 1.14, z + (z > 0 ? 0.18 : -0.18)); bodyGroup.add(mirrorInd);
+      });
+
+      const rearGlass = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.04, 1.32), glassMat); rearGlass.position.set(-1.72, 1.34, 0); rearGlass.rotation.z = 0.65; bodyGroup.add(rearGlass);
+      const spoiler = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.06, 1.44), roofMat); spoiler.position.set(-1.48, 1.62, 0); bodyGroup.add(spoiler);
+      const chmsl = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.025, 0.38), tailMat); chmsl.position.set(-1.68, 1.62, 0); bodyGroup.add(chmsl);
+      const rearHaunch = new THREE.Mesh(new THREE.BoxGeometry(0.82, 0.58, 1.76), paintMat); rearHaunch.position.set(-1.65, 0.76, 0); rearHaunch.castShadow = true; bodyGroup.add(rearHaunch);
+      const lightbarHousing = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.11, 1.58), new THREE.MeshStandardMaterial({ color: 0x0a0c10, metalness: 0.9, roughness: 0.1 })); lightbarHousing.position.set(-2.08, 0.98, 0); bodyGroup.add(lightbarHousing);
+      const lightbarLED = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.05, 1.52), tailMat); lightbarLED.position.set(-2.11, 0.98, 0); bodyGroup.add(lightbarLED);
+      const rearDiffuser = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.32, 1.68), claddingMat); rearDiffuser.position.set(-2.02, 0.52, 0); bodyGroup.add(rearDiffuser);
+      const rearSkid = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.04, 0.88), chromeMat); rearSkid.position.set(-2.08, 0.38, 0); bodyGroup.add(rearSkid);
+
+      // E. ADAS Sensors & Aero Streamlines
+      const adasGroup = new THREE.Group();
+      adasGroup.userData = {
+        id: "adas", name: "Suzuki Safety Support L2+ ADAS",
+        desc: "Dual Sensor Brake Support II (DSBS II) fusing 77 GHz forward radar (160 m), 120° vision camera, 12 ultrasonic sensors, and dual rear BSM radars.",
+        spec1: "77 GHz Radar (160 m)", spec2: "120° Vision Camera", spec3: "12× Ultrasonic Sonar", spec4: "Dual 77 GHz BSM"
+      };
+      const radarMesh = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.06, 0.04), new THREE.MeshStandardMaterial({ color: 0x0f172a, emissive: 0x38bdf8, emissiveIntensity: 0.4, metalness: 0.8 }));
+      radarMesh.position.set(2.05, 0.72, 0); adasGroup.add(radarMesh);
+      const camMesh = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.04, 0.05), new THREE.MeshStandardMaterial({ color: 0x18181b, metalness: 0.9 }));
+      camMesh.position.set(0.68, 1.48, 0); adasGroup.add(camMesh);
+
+      const sonarMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.3 });
+      [-0.72, -0.45, -0.18, 0.18, 0.45, 0.72].forEach((sz) => {
+        const fS = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.015, 12), sonarMat); fS.rotation.z = Math.PI / 2; fS.position.set(2.06, 0.48, sz); adasGroup.add(fS);
+        const rS = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.015, 12), sonarMat); rS.rotation.z = Math.PI / 2; rS.position.set(-2.06, 0.52, sz); adasGroup.add(rS);
+      });
+      [-0.75, 0.75].forEach((rz) => {
+        const bsm = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.04, 0.03), new THREE.MeshStandardMaterial({ color: 0xa855f7, emissive: 0x9333ea, emissiveIntensity: 0.35 }));
+        bsm.position.set(-1.95, 0.65, rz); adasGroup.add(bsm);
+      });
+      carRoot.add(adasGroup);
+
+      const aeroGroup = new THREE.Group();
+      aeroGroup.visible = false;
+      carRoot.add(aeroGroup);
+      const streamMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.55 });
+      [-0.55, -0.22, 0.22, 0.55].forEach((z) => {
+        const curve = new THREE.CatmullRomCurve3([new THREE.Vector3(3.1, 0.65, z), new THREE.Vector3(2.2, 0.95, z), new THREE.Vector3(1.15, 1.15, z), new THREE.Vector3(0.35, 1.68, z), new THREE.Vector3(-1.15, 1.72, z), new THREE.Vector3(-2.1, 1.58, z), new THREE.Vector3(-3.2, 1.25, z)]);
+        aeroGroup.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 48, 0.012, 6, false), streamMat));
+      });
+
+      // F. Camera Presets
+      const PRESETS = {
+        orbit: { pos: [5.4, 2.55, 5.2], target: [0, 0.72, 0], xray: false, aero: false },
+        side: { pos: [0.0, 1.25, 6.2], target: [0, 0.80, 0], xray: false, aero: true },
+        aerodynamics: { pos: [3.2, 1.85, 5.4], target: [0, 0.95, 0], xray: false, aero: true },
+        top: { pos: [0.0, 6.4, 0.01], target: [0, 0.35, 0], xray: true, aero: false },
+        powertrain: { pos: [3.3, 1.45, 2.1], target: [1.32, 0.45, 0], xray: true, aero: false },
+        battery: { pos: [2.2, 2.35, 3.1], target: [-0.04, 0.30, 0], xray: true, aero: false },
+        inverter: { pos: [2.75, 1.35, 1.55], target: [1.35, 0.62, 0], xray: true, aero: false },
+        motor: { pos: [2.75, 1.05, -1.6], target: [1.35, 0.40, -0.1], xray: true, aero: false },
+        xray: { pos: [4.9, 2.4, 4.4], target: [0.15, 0.65, 0], xray: true, aero: false }
+      };
+      let targetCamPos = null, targetControls = null;
+
+      function applyView(viewName) {
+        const p = PRESETS[viewName] || PRESETS.orbit;
+        simState.activePreset = viewName; simState.xray = p.xray; simState.aeroVisible = p.aero; aeroGroup.visible = p.aero;
+        targetCamPos = new THREE.Vector3(...p.pos); targetControls = new THREE.Vector3(...p.target);
+        document.querySelectorAll(".view-btn").forEach((btn) => btn.classList.toggle("active", btn.dataset.view === viewName));
+      }
+      document.querySelectorAll(".view-btn").forEach((btn) => btn.addEventListener("click", () => applyView(btn.dataset.view)));
+      controls.addEventListener("start", () => { targetCamPos = null; targetControls = null; });
+      window.addEventListener("resize", () => {
+        camera.aspect = container.clientWidth / container.clientHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(container.clientWidth, container.clientHeight);
+      });
+
+      // G. 3D Raycaster
+      const raycaster = new THREE.Raycaster(), mouse = new THREE.Vector2(-1000, -1000);
+      const tooltip = document.getElementById("twin-inspect-tooltip");
+      const inspectBadge = document.getElementById("inspect-badge"), inspectTitle = document.getElementById("inspect-title"), inspectDesc = document.getElementById("inspect-desc");
+      const spec1 = document.getElementById("spec-1"), spec2 = document.getElementById("spec-2"), spec3 = document.getElementById("spec-3"), spec4 = document.getElementById("spec-4");
+      let pinnedInspection = false;
+
+      document.getElementById("inspect-close-btn").addEventListener("click", () => { pinnedInspection = false; tooltip.classList.add("hidden"); });
+
+      function showComponentHUD(meta) {
+        inspectBadge.textContent = meta.name.toUpperCase(); inspectTitle.textContent = meta.name; inspectDesc.textContent = meta.desc;
+        spec1.textContent = meta.spec1 || "--"; spec2.textContent = meta.spec2 || "--"; spec3.textContent = meta.spec3 || "--"; spec4.textContent = meta.spec4 || "--";
+        tooltip.classList.remove("hidden");
+      }
+
+      const interactiveRoots = [cellGroup, inverterGroup, motorHousing, gearbox, adasGroup];
+      function pickComponent(event) {
+        const rect = container.getBoundingClientRect();
+        mouse.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
+        mouse.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
+        raycaster.setFromCamera(mouse, camera);
+        const hits = raycaster.intersectObjects(interactiveRoots, true);
+        if (!hits.length) return null;
+        let cur = hits[0].object;
+        while (cur && (!cur.userData || !cur.userData.name) && cur.parent && cur !== carRoot) cur = cur.parent;
+        return (cur && cur.userData && cur.userData.name) ? cur : null;
+      }
+
+      container.addEventListener("pointermove", (e) => {
+        if (pinnedInspection) return;
+        const hit = pickComponent(e);
+        if (hit) { showComponentHUD(hit.userData); container.style.cursor = "pointer"; }
+        else { container.style.cursor = "grab"; tooltip.classList.add("hidden"); }
+      });
+
+      container.addEventListener("click", (e) => {
+        const hit = pickComponent(e);
+        if (hit) {
+          showComponentHUD(hit.userData); pinnedInspection = true;
+          const center = new THREE.Box3().setFromObject(hit).getCenter(new THREE.Vector3());
+          targetControls = center; targetCamPos = center.clone().add(new THREE.Vector3(1.8, 1.2, 1.8));
+        }
+      });
+
+      // H. 60 FPS Synced Physics Loop
+      let lastTime = performance.now(), currentPitch = 0;
+      function animate(now) {
+        requestAnimationFrame(animate);
+        const dt = Math.min(0.05, (now - lastTime) / 1000);
+        lastTime = now;
+
+        if (simState.playing) {
+          simState.t += dt * simState.speedMultiplier;
+          if (simState.t >= 1180) simState.t = 0;
+          updateTelemetryHUD(simState.t, false);
+        }
+
+        const vMs = sampleAt(DATA.speedKmh, simState.t) / 3.6;
+        const pKw = sampleAt(DATA.powerKw, simState.t);
+        const accel = DATA.accelMs2[Math.round(simState.t)] || 0;
+
+        // Wheels & moving road grid
+        const angularVel = vMs / 0.35235;
+        wheels.forEach((w) => { w.rotation.z -= angularVel * dt; });
+        grid.position.x = (grid.position.x - vMs * dt) % (32 / 48);
+
+        // Suspension pitch & brake lights
+        const targetPitch = Math.max(-0.025, Math.min(0.025, accel * 0.012));
+        currentPitch += (targetPitch - currentPitch) * 0.1;
+        bodyGroup.rotation.z = currentPitch;
+        tailMat.emissiveIntensity = (pKw < -0.2 || accel < -0.15) ? 2.4 : 0.65;
+
+        // Power-flow glow
+        if (pKw < -0.2) {
+          cellMat.emissive.setHex(0x30d158); cellMat.emissiveIntensity = 0.45 + Math.min(0.85, Math.abs(pKw) / 20);
+          hvMat.emissive.setHex(0x30d158); invBodyMat.emissive.setHex(0x30d158);
+          caliperMat.emissive.setHex(0x30d158); caliperMat.emissiveIntensity = 0.85;
+        } else {
+          cellMat.emissive.setHex(0x2997ff); cellMat.emissiveIntensity = 0.25 + Math.min(0.85, Math.max(0, pKw) / 24);
+          hvMat.emissive.setHex(0xff6b00); invBodyMat.emissive.setHex(0x2997ff);
+          caliperMat.emissive.setHex(0x000000); caliperMat.emissiveIntensity = 0.0;
+        }
+
+        // Smooth Exploded X-Ray
+        const desiredY = simState.xray ? 0.92 : 0.0;
+        const desiredOpacity = simState.xray ? 0.16 : 0.98;
+        bodyGroup.position.y += (desiredY - bodyGroup.position.y) * 0.08;
+        paintMat.opacity += (desiredOpacity - paintMat.opacity) * 0.08;
+        roofMat.opacity += (desiredOpacity - roofMat.opacity) * 0.08;
+        claddingMat.opacity += (desiredOpacity - claddingMat.opacity) * 0.08;
+        glassMat.opacity += ((simState.xray ? 0.12 : 0.86) - glassMat.opacity) * 0.08;
+        battHousingMat.opacity += ((simState.xray ? 0.30 : 0.92) - battHousingMat.opacity) * 0.08;
+
+        if (targetCamPos && targetControls) {
+          camera.position.lerp(targetCamPos, 0.075);
+          controls.target.lerp(targetControls, 0.075);
+          if (camera.position.distanceTo(targetCamPos) < 0.03) { targetCamPos = null; targetControls = null; }
+        }
+
+        controls.update();
+        renderer.render(scene, camera);
+      }
+      requestAnimationFrame(animate);
+    })();
+
+    /* 5. SYNCHRONIZED CHART.JS CURSOR PLUGIN */
+    const midcCursorPlugin = {
+      id: "midcCursor",
+      afterDraw(chart) {
+        const cfg = chart.options.plugins && chart.options.plugins.midcCursor;
+        if (!cfg || !cfg.enabled) return;
+        const xScale = chart.scales.x, yScale = chart.scales.y;
+        if (!xScale || !yScale) return;
+
+        const t = simState.t;
+        const xPos = xScale.getPixelForValue(t);
+        if (xPos < xScale.left || xPos > xScale.right) return;
+
+        const pKw = sampleAt(DATA.powerKw, t);
+        const yPos = yScale.getPixelForValue(sampleAt(cfg.series, t));
+        const color = pKw < -0.2 ? "#30d158" : (pKw > 1.8 ? "#38bdf8" : "#e4e4e7");
+
+        const ctx = chart.ctx;
+        ctx.save();
+        ctx.beginPath(); ctx.moveTo(xPos, yScale.top); ctx.lineTo(xPos, yScale.bottom);
+        ctx.strokeStyle = color; ctx.lineWidth = 1.8; ctx.setLineDash([4, 4]); ctx.stroke();
+
+        ctx.setLineDash([]); ctx.fillStyle = color;
+        ctx.beginPath(); ctx.arc(xPos, yPos, 5.5, 0, Math.PI * 2); ctx.fill();
+        ctx.lineWidth = 2; ctx.strokeStyle = "#07080a"; ctx.stroke();
+
+        ctx.font = '600 10px "JetBrains Mono", monospace';
+        const tag = `${Math.round(t)}s`;
+        const textW = ctx.measureText(tag).width;
+        const boxX = Math.min(xScale.right - textW - 10, Math.max(xScale.left + 4, xPos + 6));
+        ctx.fillStyle = "rgba(12,14,18,0.85)"; ctx.fillRect(boxX - 3, yScale.top + 3, textW + 8, 16);
+        ctx.fillStyle = color; ctx.fillText(tag, boxX + 1, yScale.top + 14);
+        ctx.restore();
+      }
+    };
+    Chart.register(midcCursorPlugin);
+
+    function attachChartScrub(chartInstance) {
+      const canvas = chartInstance.canvas;
+      let dragging = false;
+      function scrub(evt) {
+        const rect = canvas.getBoundingClientRect();
+        const xScale = chartInstance.scales.x;
+        if (!xScale) return;
+        const val = xScale.getValueForPixel(evt.clientX - rect.left);
+        if (typeof val === "number" && !Number.isNaN(val)) {
+          simState.t = Math.max(0, Math.min(1180, val));
+          updateTelemetryHUD(simState.t, true);
+        }
+      }
+      canvas.addEventListener("pointerdown", (e) => { dragging = true; scrub(e); });
+      window.addEventListener("pointermove", (e) => { if (dragging) scrub(e); });
+      window.addEventListener("pointerup", () => { dragging = false; });
+    }
+
+    /* 6. CHART.JS VISUALIZATIONS */
+    Chart.defaults.color = "#8e8e93";
+    Chart.defaults.borderColor = "rgba(255,255,255,0.06)";
+    Chart.defaults.font.family = '"Inter", -apple-system, BlinkMacSystemFont, sans-serif';
+    Chart.defaults.font.size = 11.5;
+
+    const baseOpts = (xTitle, yTitle) => ({
+      responsive: true, maintainAspectRatio: false, animation: false,
+      interaction: { mode: "nearest", axis: "x", intersect: false },
+      plugins: {
+        legend: { labels: { usePointStyle: true, boxWidth: 7, padding: 14, color: "#d4d4d8" } },
+        tooltip: { backgroundColor: "rgba(15,17,21,0.94)", borderColor: "rgba(255,255,255,0.14)", borderWidth: 1, padding: 10, titleColor: "#f5f5f7", bodyColor: "#d4d4d8" }
+      },
+      scales: {
+        x: { title: { display: Boolean(xTitle), text: xTitle, color: "#71717a" }, grid: { color: "rgba(255,255,255,0.04)" } },
+        y: { title: { display: Boolean(yTitle), text: yTitle, color: "#71717a" }, grid: { color: "rgba(255,255,255,0.05)" } }
+      }
+    });
+
+    const toXY = (arr, step = 2) => arr.reduce((o, v, i) => { if (i % step === 0 || i === arr.length - 1) o.push({ x: i, y: v }); return o; }, []);
+    const midcLinearOpts = (yTitle, seriesRef) => ({
+      ...baseOpts("Time (s)", yTitle),
+      plugins: { ...baseOpts("Time (s)", yTitle).plugins, midcCursor: { enabled: true, series: seriesRef } },
+      scales: {
+        x: { type: "linear", min: 0, max: 1180, title: { display: true, text: "Time (s)", color: "#71717a" }, grid: { color: "rgba(255,255,255,0.04)" } },
+        y: { title: { display: true, text: yTitle, color: "#71717a" }, grid: { color: "rgba(255,255,255,0.05)" } }
+      }
+    });
+
+    LIVE_CHARTS.midcSpeed = new Chart(document.getElementById("chart-midc-speed"), {
+      type: "line",
+      data: { datasets: [{ label: "Vehicle Speed (km/h)", data: toXY(DATA.speedKmh, 2), borderColor: "#38bdf8", backgroundColor: "rgba(56,189,248,0.12)", borderWidth: 2, pointRadius: 0, fill: true, tension: 0.1 }] },
+      options: midcLinearOpts("Speed (km/h)", DATA.speedKmh)
+    });
+    attachChartScrub(LIVE_CHARTS.midcSpeed);
+
+    LIVE_CHARTS.midcPower = new Chart(document.getElementById("chart-midc-power"), {
+      type: "line",
+      data: { datasets: [{ label: "Battery Power (kW)", data: toXY(DATA.powerKw, 2), borderColor: "#30d158", backgroundColor: "rgba(48,209,88,0.10)", borderWidth: 1.8, pointRadius: 0, fill: true, tension: 0.1 }] },
+      options: midcLinearOpts("Power (kW)", DATA.powerKw)
+    });
+    attachChartScrub(LIVE_CHARTS.midcPower);
+
+    new Chart(document.getElementById("chart-road-loads"), {
+      type: "line",
+      data: {
+        labels: DATA.roadSpeeds,
+        datasets: [
+          { label: "Total Road Load (N)", data: DATA.roadTotal, borderColor: "#2997ff", borderWidth: 2.5, pointRadius: 2.5, tension: 0.3 },
+          { label: "Aerodynamic Drag (N)", data: DATA.roadAero, borderColor: "#ff9f0a", borderWidth: 2, pointRadius: 2, tension: 0.3 },
+          { label: "Rolling Resistance (N)", data: DATA.roadRoll, borderColor: "#30d158", borderDash: [6, 4], borderWidth: 2, pointRadius: 0 }
+        ]
+      },
+      options: baseOpts("Vehicle Speed (km/h)", "Force (N)")
+    });
+
+    const gradeSpeeds = [0, 20, 40, 60, 80, 100, 120, 140, 150, 160];
+    new Chart(document.getElementById("chart-grade-power"), {
+      type: "line",
+      data: {
+        labels: gradeSpeeds,
+        datasets: [
+          { label: "8% Grade Climbing (kW)", data: [0, 9.1, 19.1, 30.5, 43.3, 58, 75.3, 95.5, 107, 119.5], borderColor: "#ff453a", backgroundColor: "rgba(255,69,58,0.10)", fill: true, borderWidth: 2.4, pointRadius: 3, tension: 0.2 },
+          { label: "Level Road 0% (kW)", data: [0, 0.9, 2.7, 5.8, 10.4, 16.9, 26, 38, 45.4, 53.9], borderColor: "#30d158", borderWidth: 2.2, pointRadius: 3, tension: 0.2 },
+          { label: "Continuous Rating (65 kW)", data: gradeSpeeds.map(() => 65), borderColor: "rgba(255,159,10,0.7)", borderDash: [6, 4], borderWidth: 1.6, pointRadius: 0 },
+          { label: "Peak Power (128 kW)", data: gradeSpeeds.map(() => 128), borderColor: "rgba(191,90,242,0.8)", borderDash: [4, 4], borderWidth: 1.6, pointRadius: 0 }
+        ]
+      },
+      options: baseOpts("Vehicle Speed (km/h)", "Wheel Power (kW)")
+    });
+
+    LIVE_CHARTS.battCurrent = new Chart(document.getElementById("chart-battery-current"), {
+      type: "line",
+      data: { datasets: [{ label: "Pack Current (A)", data: toXY(DATA.currentA, 2), borderColor: "#ff9f0a", backgroundColor: "rgba(255,159,10,0.10)", borderWidth: 1.8, pointRadius: 0, fill: true }] },
+      options: midcLinearOpts("Current (A)", DATA.currentA)
+    });
+    attachChartScrub(LIVE_CHARTS.battCurrent);
+
+    LIVE_CHARTS.battSoc = new Chart(document.getElementById("chart-battery-soc"), {
+      type: "line",
+      data: { datasets: [{ label: "State of Charge (%)", data: toXY(DATA.socPct, 2), borderColor: "#30d158", backgroundColor: "rgba(48,209,88,0.12)", borderWidth: 2.2, pointRadius: 0, fill: true }] },
+      options: midcLinearOpts("SoC (%)", DATA.socPct)
+    });
+    attachChartScrub(LIVE_CHARTS.battSoc);
+
+    new Chart(document.getElementById("chart-hppc-pulse"), {
+      type: "line",
+      data: {
+        labels: DATA.hppcTime,
+        datasets: [
+          { label: "Measured Cell Voltage (V)", data: DATA.hppcMeas, borderColor: "#38bdf8", borderWidth: 1.6, pointRadius: 0 },
+          { label: "1-RC Thévenin Model (V)", data: DATA.hppcModel, borderColor: "#ff9f0a", borderDash: [5, 4], borderWidth: 2.2, pointRadius: 0 }
+        ]
+      },
+      options: baseOpts("Pulse Time (s)", "Terminal Voltage (V)")
+    });
+
+    new Chart(document.getElementById("chart-lfp-ocv"), {
+      type: "line",
+      data: { labels: DATA.ocvSoc, datasets: [{ label: "LFP Cell OCV (V)", data: DATA.ocvVolt, borderColor: "#30d158", backgroundColor: "rgba(48,209,88,0.10)", borderWidth: 2.4, pointRadius: 3, fill: true, tension: 0.32 }] },
+      options: baseOpts("State of Charge (%)", "Open-Circuit Voltage (V)")
+    });
+
+    const tripDist = [0, 25, 50, 75, 100, 125, 150, 175, 200, 225, 250, 275, 300, 325, 350, 365];
+    const tripSoc = [100.0, 95.6, 91.2, 86.8, 82.4, 78.0, 73.6, 69.1, 64.7, 60.3, 55.9, 51.5, 47.1, 42.7, 38.3, 35.7];
+    new Chart(document.getElementById("chart-trip-planner"), {
+      type: "line",
+      data: {
+        datasets: [
+          { label: "Battery SoC (%)", data: tripDist.map((d, i) => ({ x: d, y: tripSoc[i] })), borderColor: "#30d158", backgroundColor: "rgba(48,209,88,0.12)", fill: true, borderWidth: 2.5, pointRadius: 3.5 },
+          { label: "20% Reserve Buffer", data: [{ x: 0, y: 20 }, { x: 365, y: 20 }], borderColor: "rgba(255,69,58,0.75)", borderDash: [6, 4], borderWidth: 1.8, pointRadius: 0 }
+        ]
+      },
+      options: {
+        ...baseOpts("Distance from Coimbatore (km)", "State of Charge (%)"),
+        scales: {
+          x: { type: "linear", min: 0, max: 365, title: { display: true, text: "Distance from Coimbatore (km)", color: "#71717a" }, grid: { color: "rgba(255,255,255,0.04)" } },
+          y: { min: 0, max: 100, title: { display: true, text: "State of Charge (%)", color: "#71717a" }, grid: { color: "rgba(255,255,255,0.05)" } }
+        }
+      }
+    });
+
+    new Chart(document.getElementById("chart-dc-fast-profile"), {
+      type: "line",
+      data: {
+        labels: [0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60],
+        datasets: [
+          { label: "Charge Power (kW)", data: [70, 70, 70, 70, 70, 70, 70, 65, 52, 38, 26, 18, 12], borderColor: "#ff9f0a", backgroundColor: "rgba(255,159,10,0.12)", fill: true, borderWidth: 2.4, pointRadius: 3, yAxisID: "yPower", tension: 0.2 },
+          { label: "Pack Current (A)", data: [182.3, 182.3, 182.3, 182.3, 182.3, 182.3, 182.3, 168, 131, 93, 62, 42, 27], borderColor: "#38bdf8", borderWidth: 2, pointRadius: 3, yAxisID: "yCurrent", tension: 0.2 }
+        ]
+      },
+      options: {
+        ...baseOpts("Charging Time (min)", "Power (kW)"),
+        scales: {
+          x: { title: { display: true, text: "Charging Time (min)", color: "#71717a" }, grid: { color: "rgba(255,255,255,0.04)" } },
+          yPower: { type: "linear", position: "left", min: 0, max: 80, title: { display: true, text: "Power (kW)", color: "#ff9f0a" }, grid: { color: "rgba(255,255,255,0.05)" } },
+          yCurrent: { type: "linear", position: "right", min: 0, max: 200, title: { display: true, text: "Current (A)", color: "#38bdf8" }, grid: { drawOnChartArea: false } }
+        }
+      }
+    });
+
+    new Chart(document.getElementById("chart-thermal-compare"), {
+      type: "bar",
+      data: {
+        labels: ["MIDC Driving", "80 km/h Cruise", "70 kW DC Fast Charge"],
+        datasets: [{ label: "Heat Power (W) [I²·R_pack]", data: [25.15, 42.57, 2193.2], backgroundColor: ["rgba(48,209,88,0.78)", "rgba(56,189,248,0.78)", "rgba(255,69,58,0.85)"], borderRadius: 8 }]
+      },
+      options: {
+        ...baseOpts("Operating Mode", "Heat Dissipation (W)"),
+        scales: { x: { grid: { display: false } }, y: { type: "logarithmic", title: { display: true, text: "Heat Power (W, Log Scale)", color: "#71717a" }, grid: { color: "rgba(255,255,255,0.05)" } } }
+      }
+    });
+
+    const hppcErrResiduals = DATA.hppcTime.map((_, idx) => Number(((DATA.hppcMeas[idx] - DATA.hppcModel[idx]) * 1000).toFixed(2)));
+    new Chart(document.getElementById("chart-hppc-error"), {
+      type: "line",
+      data: {
+        labels: DATA.hppcTime,
+        datasets: [
+          { label: "Residual Error (mV)", data: hppcErrResiduals, borderColor: "#38bdf8", backgroundColor: "rgba(56,189,248,0.14)", fill: true, borderWidth: 1.8, pointRadius: 0 },
+          { label: "+4.2 mV RMS", data: DATA.hppcTime.map(() => 4.2), borderColor: "rgba(255,159,10,0.65)", borderDash: [4, 4], borderWidth: 1.4, pointRadius: 0 },
+          { label: "-4.2 mV RMS", data: DATA.hppcTime.map(() => -4.2), borderColor: "rgba(255,159,10,0.65)", borderDash: [4, 4], borderWidth: 1.4, pointRadius: 0 }
+        ]
+      },
+      options: { ...baseOpts("Pulse Time (s)", "Error (mV)"), scales: { x: { title: { display: true, text: "Pulse Time (s)", color: "#71717a" }, grid: { color: "rgba(255,255,255,0.04)" } }, y: { min: -10, max: 10, title: { display: true, text: "Error (mV)", color: "#71717a" }, grid: { color: "rgba(255,255,255,0.05)" } } } }
+    });
+
+    new Chart(document.getElementById("chart-pwm-spectrum"), {
+      type: "bar",
+      data: {
+        labels: ["h=1 (50 Hz)", "h=11", "h=13 (mf-2)", "h=17 (mf+2)", "h=19", "h=29 (2mf-1)", "h=31 (2mf+1)"],
+        datasets: [
+          { label: "SPWM (V peak)", data: [300.15, 7.4, 87.8, 87.8, 7.2, 54.1, 54.1], backgroundColor: "rgba(56,189,248,0.78)", borderRadius: 6 },
+          { label: "SVPWM (V peak)", data: [299.30, 4.1, 53.8, 53.8, 4.0, 42.6, 42.6], backgroundColor: "rgba(48,209,88,0.82)", borderRadius: 6 }
+        ]
+      },
+      options: baseOpts("Harmonic Order (h)", "Line Voltage Amplitude (V)")
+    });
+
+    new Chart(document.getElementById("chart-inverter-losses"), {
+      type: "doughnut",
+      data: { labels: ["IGBT Conduction (W)", "IGBT Switching (W)", "Diode Conduction (W)", "Diode Recovery (W)"], datasets: [{ data: [44.2, 34.8, 12.6, 8.4], backgroundColor: ["#2997ff", "#bf5af2", "#30d158", "#ff9f0a"], borderColor: "#0f1115", borderWidth: 3 }] },
+      options: { responsive: true, maintainAspectRatio: false, cutout: "64%", plugins: { legend: { position: "right", labels: { usePointStyle: true, padding: 16, color: "#d4d4d8" } } } }
+    });
+
+    const modIdx = [0, 0.2, 0.4, 0.6, 0.8, 0.9, 1.0, 1.1, 1.1547, 1.2, 1.3, 1.4];
+    const spwmVrms = [0, 47, 94.1, 141.1, 188.1, 211.6, 235.1, 249.2, 255, 260, 266.6, 271];
+    const svpwmVrms = [0, 47, 94.1, 141.1, 188.1, 211.6, 235.1, 258.6, 271.5, 275.2, 281.5, 285];
+    new Chart(document.getElementById("chart-modulation-gain"), {
+      type: "line",
+      data: {
+        datasets: [
+          { label: "SVPWM V_ab1 (V rms)", data: modIdx.map((m, i) => ({ x: m, y: svpwmVrms[i] })), borderColor: "#30d158", backgroundColor: "rgba(48,209,88,0.10)", fill: true, borderWidth: 2.5, pointRadius: 3 },
+          { label: "SPWM V_ab1 (V rms)", data: modIdx.map((m, i) => ({ x: m, y: spwmVrms[i] })), borderColor: "#2997ff", borderWidth: 2.2, pointRadius: 3 },
+          { label: "DC Rail Limit (271.5 V rms)", data: [{ x: 0, y: 271.53 }, { x: 1.4, y: 271.53 }], borderColor: "rgba(255,69,58,0.75)", borderDash: [6, 4], borderWidth: 1.6, pointRadius: 0 }
+        ]
+      },
+      options: { ...baseOpts("Modulation Index (m)", "Line Voltage (V rms)"), scales: { x: { type: "linear", min: 0, max: 1.4, title: { display: true, text: "Modulation Index (m)", color: "#71717a" }, grid: { color: "rgba(255,255,255,0.04)" } }, y: { min: 0, max: 300, title: { display: true, text: "Line Voltage (V rms)", color: "#71717a" }, grid: { color: "rgba(255,255,255,0.05)" } } } }
+    });
+
+    const pOutPwr = [2, 5, 8.2, 15, 30, 50, 75, 100, 128, 135], invEff = [92.5, 95.2, 96.01, 97.2, 98.1, 98.4, 98.3, 98.2, 98.11, 98.05];
+    new Chart(document.getElementById("chart-inverter-eff"), {
+      type: "line",
+      data: { datasets: [{ label: "Inverter Efficiency η (%)", data: pOutPwr.map((p, i) => ({ x: p, y: invEff[i] })), borderColor: "#bf5af2", backgroundColor: "rgba(191,90,242,0.12)", fill: true, borderWidth: 2.4, pointRadius: 3.5, tension: 0.3 }] },
+      options: { ...baseOpts("Output Power (kW)", "Efficiency (%)"), scales: { x: { type: "linear", min: 0, max: 140, title: { display: true, text: "Inverter Output Power (kW)", color: "#71717a" }, grid: { color: "rgba(255,255,255,0.04)" } }, y: { min: 90, max: 100, title: { display: true, text: "Efficiency η (%)", color: "#bf5af2" }, grid: { color: "rgba(255,255,255,0.05)" } } } }
+    });
+
+    new Chart(document.getElementById("chart-motor-envelope"), {
+      type: "line",
+      data: {
+        labels: DATA.envRpm,
+        datasets: [
+          { label: "Peak Torque (N·m)", data: DATA.envTorque, borderColor: "#2997ff", borderWidth: 2.5, pointRadius: 0, yAxisID: "y" },
+          { label: "Peak Power (kW)", data: DATA.envPower, borderColor: "#bf5af2", borderWidth: 2.5, pointRadius: 0, yAxisID: "y1" }
+        ]
+      },
+      options: {
+        ...baseOpts("Motor Speed (rpm)", "Torque (N·m)"),
+        scales: {
+          x: { title: { display: true, text: "Motor Speed (rpm)", color: "#71717a" }, grid: { color: "rgba(255,255,255,0.04)" } },
+          y: { type: "linear", position: "left", title: { display: true, text: "Torque (N·m)", color: "#2997ff" }, grid: { color: "rgba(255,255,255,0.05)" } },
+          y1: { type: "linear", position: "right", title: { display: true, text: "Power (kW)", color: "#bf5af2" }, grid: { drawOnChartArea: false } }
+        }
+      }
+    });
+
+    const opPoints = DATA.motorRpm.map((r, i) => ({ x: r, y: DATA.motorTorque[i] })).filter((_, i) => i % 2 === 0);
+    const envPoints = DATA.envRpm.map((r, i) => ({ x: r, y: DATA.envTorque[i] }));
+    LIVE_CHARTS.motorOp = new Chart(document.getElementById("chart-motor-midc"), {
+      type: "scatter",
+      data: {
+        datasets: [
+          { label: "Peak Envelope (N·m)", data: envPoints, showLine: true, borderColor: "#2997ff", borderWidth: 2.2, pointRadius: 0 },
+          { label: "MIDC Operating Points", data: opPoints, showLine: false, borderColor: "rgba(48,209,88,0.45)", backgroundColor: "rgba(48,209,88,0.6)", pointRadius: 2.2, borderWidth: 1 },
+          { label: "Live Vehicle Point", data: [{ x: 0, y: 0 }], showLine: false, backgroundColor: "#ff453a", borderColor: "#ffffff", borderWidth: 2, pointRadius: 6.5 }
+        ]
+      },
+      options: { ...baseOpts("Motor Speed (rpm)", "Motor Torque (N·m)"), scales: { x: { type: "linear", min: 0, max: 16000, title: { display: true, text: "Motor Speed (rpm)", color: "#71717a" }, grid: { color: "rgba(255,255,255,0.04)" } }, y: { min: -60, max: 210, title: { display: true, text: "Torque (N·m)", color: "#71717a" }, grid: { color: "rgba(255,255,255,0.05)" } } } }
+    });
+
+    const btnScatter = document.getElementById("btn-op-scatter"), btnTraj = document.getElementById("btn-op-trajectory");
+    btnScatter.addEventListener("click", () => { LIVE_CHARTS.motorOp.data.datasets[1].showLine = false; LIVE_CHARTS.motorOp.data.datasets[1].pointRadius = 2.2; LIVE_CHARTS.motorOp.update("none"); btnScatter.classList.add("active"); btnTraj.classList.remove("active"); });
+    btnTraj.addEventListener("click", () => { LIVE_CHARTS.motorOp.data.datasets[1].showLine = true; LIVE_CHARTS.motorOp.data.datasets[1].pointRadius = 0.8; LIVE_CHARTS.motorOp.update("none"); btnTraj.classList.add("active"); btnScatter.classList.remove("active"); });
+
+    const nailTimeSec = [0, 2, 5, 10, 15, 20, 30, 45, 60, 90, 120];
+    new Chart(document.getElementById("chart-nail-test"), {
+      type: "line",
+      data: {
+        labels: nailTimeSec,
+        datasets: [
+          { label: "Blade LiFePO₄ (°C) [Zero Fire]", data: [25, 28.5, 36.2, 45, 51.4, 53.8, 54.2, 48, 42.5, 36, 31.5], borderColor: "#30d158", backgroundColor: "rgba(48,209,88,0.12)", fill: true, borderWidth: 2.6, pointRadius: 3.5, tension: 0.3 },
+          { label: "NMC 811 (°C) [Thermal Runaway]", data: [25, 142, 420, 615, 680, 710, 695, 650, 580, 490, 420], borderColor: "#ef4444", backgroundColor: "rgba(239,68,68,0.10)", fill: true, borderWidth: 2.2, borderDash: [5, 4], pointRadius: 3, tension: 0.3 },
+          { label: "NMC Oxygen Release (210 °C)", data: nailTimeSec.map(() => 210), borderColor: "rgba(245,158,11,0.8)", borderDash: [3, 3], borderWidth: 1.5, pointRadius: 0 }
+        ]
+      },
+      options: { ...baseOpts("Time Elapsed (s)", "Temperature (°C)"), scales: { x: { title: { display: true, text: "Time Elapsed (s)", color: "#71717a" }, grid: { color: "rgba(255,255,255,0.04)" } }, y: { min: 0, max: 750, title: { display: true, text: "Temperature (°C)", color: "#71717a" }, grid: { color: "rgba(255,255,255,0.05)" } } } }
+    });
+
+    updateTelemetryHUD(0, true);
+
+    /* 7. 360° ADAS SENSOR COVERAGE VISUALIZER */
+    const adasCanvas = document.getElementById("adas-radar-canvas");
+    if (adasCanvas) {
+      const actx = adasCanvas.getContext("2d");
+      let activeFilter = "all";
+      document.querySelectorAll(".adas-filter-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll(".adas-filter-btn").forEach((b) => b.classList.remove("active"));
+          btn.classList.add("active"); activeFilter = btn.dataset.filter; drawAdasRadar();
+        });
+      });
+
+      function drawAdasRadar() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const w = adasCanvas.clientWidth || 560, h = adasCanvas.clientHeight || 310;
+        adasCanvas.width = w * dpr; adasCanvas.height = h * dpr;
+        actx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        const cx = w * 0.44, cy = h * 0.50;
+        actx.clearRect(0, 0, w, h);
+
+        actx.strokeStyle = "rgba(255,255,255,0.08)"; actx.lineWidth = 1;
+        [45, 95, 145, 195, 245].forEach((r) => {
+          actx.beginPath(); actx.arc(cx, cy, r, 0, Math.PI * 2); actx.stroke();
+          actx.font = '10px "JetBrains Mono", monospace'; actx.fillStyle = "rgba(255,255,255,0.28)";
+          actx.fillText(`${Math.round(r * 0.72)}m`, cx + r + 4, cy - 3);
+        });
+
+        if (activeFilter === "all" || activeFilter === "surround") {
+          const g = actx.createRadialGradient(cx, cy, 18, cx, cy, 88);
+          g.addColorStop(0, "rgba(14,165,233,0.28)"); g.addColorStop(1, "rgba(14,165,233,0.02)");
+          actx.fillStyle = g; actx.beginPath(); actx.arc(cx, cy, 88, 0, Math.PI * 2); actx.fill();
+        }
+        if (activeFilter === "all" || activeFilter === "radar") {
+          const g = actx.createRadialGradient(cx + 35, cy, 10, cx + 35, cy, 225);
+          g.addColorStop(0, "rgba(56,189,248,0.55)"); g.addColorStop(1, "rgba(56,189,248,0.02)");
+          actx.fillStyle = g; actx.beginPath(); actx.moveTo(cx + 35, cy); actx.arc(cx + 35, cy, 225, -0.26, 0.26); actx.closePath(); actx.fill();
+        }
+        if (activeFilter === "all" || activeFilter === "camera") {
+          const g = actx.createRadialGradient(cx + 10, cy, 10, cx + 10, cy, 130);
+          g.addColorStop(0, "rgba(48,209,88,0.42)"); g.addColorStop(1, "rgba(48,209,88,0.02)");
+          actx.fillStyle = g; actx.beginPath(); actx.moveTo(cx + 10, cy); actx.arc(cx + 10, cy, 130, -1.04, 1.04); actx.closePath(); actx.fill();
+        }
+        if (activeFilter === "all" || activeFilter === "bsm") {
+          [-20, 20].forEach((oy) => {
+            const g = actx.createRadialGradient(cx - 35, cy + oy, 5, cx - 35, cy + oy, 110);
+            g.addColorStop(0, "rgba(191,90,242,0.48)"); g.addColorStop(1, "rgba(191,90,242,0.02)");
+            actx.fillStyle = g; actx.beginPath(); actx.moveTo(cx - 35, cy + oy);
+            actx.arc(cx - 35, cy + oy, 110, Math.PI - (oy > 0 ? 0.85 : 0.22), Math.PI + (oy > 0 ? 0.22 : 0.85));
+            actx.closePath(); actx.fill();
+          });
+        }
+        if (activeFilter === "all" || activeFilter === "sonar") {
+          actx.strokeStyle = "rgba(255,159,10,0.55)"; actx.lineWidth = 1.4;
+          [-14, -7, 0, 7, 14].forEach((oy) => {
+            actx.beginPath(); actx.arc(cx + 38, cy + oy, 24, -0.75, 0.75); actx.stroke();
+            actx.beginPath(); actx.arc(cx - 38, cy + oy, 24, Math.PI - 0.75, Math.PI + 0.75); actx.stroke();
+          });
+        }
+
+        actx.save(); actx.translate(cx, cy);
+        actx.fillStyle = "#1e293b"; actx.strokeStyle = "#38bdf8"; actx.lineWidth = 1.8;
+        actx.beginPath(); actx.roundRect(-36, -18, 72, 36, 8); actx.fill(); actx.stroke();
+        actx.fillStyle = "#0f172a"; actx.beginPath(); actx.roundRect(-14, -13, 28, 26, 4); actx.fill();
+        actx.fillStyle = "#090d16";
+        [-22, 22].forEach((wx) => [-21, 16].forEach((wy) => actx.fillRect(wx - 7, wy, 14, 5)));
+        actx.fillStyle = "#38bdf8"; actx.beginPath(); actx.arc(34, 0, 3, 0, Math.PI * 2); actx.fill();
+        actx.restore();
+      }
+      drawAdasRadar();
+      window.addEventListener("resize", drawAdasRadar);
+    }
+
+    /* 8. BLENDED BRAKING CALCULATOR */
+    const sliderDecel = document.getElementById("slider-decel");
+    const sliderSpeed = document.getElementById("slider-calc-speed");
+
+    function updateBrakeCalc() {
+      if (!sliderDecel || !sliderSpeed) return;
+      const decelG = parseFloat(sliderDecel.value), speedKmh = parseFloat(sliderSpeed.value);
+      const vMs = speedKmh / 3.6, mass = 1890, g = 9.80665, a = decelG * g;
+      const motorRpm = (vMs / 0.35235) * 13.786 * (60 / (2 * Math.PI));
+
+      document.getElementById("val-decel").textContent = `-${decelG.toFixed(2)} g`;
+      document.getElementById("val-decel-ms2").textContent = `-${a.toFixed(2)}`;
+      document.getElementById("val-speed").textContent = `${speedKmh.toFixed(1)} km/h`;
+      document.getElementById("val-speed-ms").textContent = vMs.toFixed(1);
+      document.getElementById("val-calc-rpm").textContent = `${Math.round(motorRpm).toLocaleString()} rpm`;
+
+      const fTotal = mass * a;
+      const stopDist = (vMs * vMs) / (2 * a);
+      const fRegenDecelCap = mass * (0.30 * g);
+      const fRegenPowerCap = vMs > 0.1 ? (48000 / vMs) : fRegenDecelCap;
+      const fRegen = Math.min(fTotal, fRegenDecelCap, fRegenPowerCap);
+      const regenShare = fTotal > 0 ? fRegen / fTotal : 1;
+      const frictionShare = 1 - regenShare;
+      const pRegenKw = (fRegen * vMs) / 1000;
+
+      const regenPct = (regenShare * 100).toFixed(1), frictPct = (frictionShare * 100).toFixed(1);
+      document.getElementById("res-f-brake").textContent = `${Math.round(fTotal).toLocaleString()} N`;
+      document.getElementById("res-p-regen").textContent = `-${pRegenKw.toFixed(1)} kW`;
+      document.getElementById("res-stop-dist").textContent = `${stopDist.toFixed(1)} m`;
+      document.getElementById("pct-regen").textContent = `${regenPct}%`;
+      document.getElementById("pct-frict").textContent = `${frictPct}%`;
+
+      const barRegen = document.getElementById("bar-regen"), barFriction = document.getElementById("bar-friction");
+      barRegen.style.width = `${regenPct}%`; barRegen.textContent = regenShare > 0.14 ? `REGEN: ${regenPct}%` : "";
+      barFriction.style.width = `${frictPct}%`; barFriction.textContent = frictionShare > 0.14 ? `FRICTION: ${frictPct}%` : "";
+
+      const zoneLbl = document.getElementById("lbl-decel-zone"), recovLbl = document.getElementById("res-recov-pct");
+      if (frictionShare < 0.005) {
+        zoneLbl.textContent = "100% PURE REGEN"; zoneLbl.style.color = "#30d158"; recovLbl.textContent = "84.7%";
+      } else {
+        zoneLbl.textContent = "BLENDED (REGEN + HYDRAULIC)"; zoneLbl.style.color = "#ff9f0a"; recovLbl.textContent = `${(84.7 * regenShare).toFixed(1)}%`;
+      }
+    }
+
+    if (sliderDecel && sliderSpeed) {
+      sliderDecel.addEventListener("input", updateBrakeCalc);
+      sliderSpeed.addEventListener("input", updateBrakeCalc);
+      updateBrakeCalc();
+    }
+  </script>
+</body>
+
+</html>
